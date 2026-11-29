@@ -1,0 +1,1716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Otto — MSI EdgeXpert</title>
+<link rel="icon" type="image/png" href="data:image/png;base64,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">
+<style>
+  :root {
+    --bg: #ffffff;
+    --side: #f9f9f9;
+    --line: #e7e7e9;
+    --line-soft: #eeeeef;
+    --text: #111113;
+    --sub: #5f5f64;
+    --faint: #8e8e93;
+    --ghost: #b9b9bf;
+    --bubble: #e9eef6;
+    --accent: #4a7fb5;          /* one quiet accent, used sparingly */
+    --danger: #b3554d;
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+    --shadow-pop: 0 2px 6px rgba(0,0,0,.05), 0 14px 44px rgba(0,0,0,.13);
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .app { display: flex; height: 100vh; height: 100dvh; }
+  button { font: inherit; }
+  .icon { width: 17px; height: 17px; flex: 0 0 auto; display: block; }
+  .icon-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 28px; height: 28px; border: none; background: transparent;
+    border-radius: 7px; color: var(--faint); cursor: pointer; padding: 0;
+    transition: background .15s ease, color .15s ease;
+  }
+  .icon-btn:hover { background: rgba(0,0,0,.05); color: var(--text); }
+  .icon-btn[aria-pressed="true"] { color: var(--text); background: rgba(0,0,0,.055); }
+
+  /* ---------- sidebar ---------- */
+  #sidebar {
+    width: 280px; flex: 0 0 280px; background: var(--side);
+    border-right: 1px solid var(--line-soft);
+    display: flex; flex-direction: column; min-height: 0;
+    padding: 14px 12px 12px;
+  }
+  .app.side-hidden #sidebar { display: none; }
+  .side-head { display: flex; align-items: center; gap: 4px; position: relative; padding: 0 2px; }
+  .brand-btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    border: none; background: transparent; cursor: pointer; padding: 4px 6px;
+    border-radius: 8px; color: var(--text); margin-left: -6px;
+    transition: background .15s ease;
+  }
+  .brand-btn:hover { background: rgba(0,0,0,.045); }
+  .brand { font-size: 16.5px; font-weight: 700; letter-spacing: -.01em; }
+  .brand-btn .icon { width: 13px; height: 13px; color: var(--faint); }
+  .brand-sub { color: var(--faint); font-size: 11.5px; padding: 3px 8px 0; }
+  .side-head-icons { margin-left: auto; display: flex; gap: 2px; }
+  .pop {
+    position: absolute; z-index: 40; background: #fff;
+    border: 1px solid var(--line); border-radius: 14px;
+    box-shadow: var(--shadow-pop); padding: 5px; min-width: 210px;
+  }
+  #brandMenu { top: calc(100% + 6px); left: 0; }
+  .pop .mi {
+    display: flex; align-items: center; gap: 9px; width: 100%;
+    padding: 7px 9px; border: none; background: transparent; border-radius: 9px;
+    font-size: 13.5px; color: var(--text); cursor: pointer; text-align: left;
+    text-decoration: none;
+  }
+  .pop .mi:hover { background: #f4f4f5; }
+  .pop .mi .icon { width: 15px; height: 15px; color: var(--sub); }
+  .pop .mi-head { padding: 7px 9px 5px; font-size: 12px; color: var(--faint); cursor: default; }
+  .pop .mi-head b { display: block; font-size: 13.5px; color: var(--text); font-weight: 600; }
+
+  #newTask {
+    margin-top: 14px; width: 100%; display: flex; align-items: center; gap: 9px;
+    background: transparent; border: none; border-radius: 8px;
+    font-size: 14px; font-weight: 400; color: var(--text);
+    padding: 7px 8px; cursor: pointer; text-align: left;
+    transition: background .15s ease;
+  }
+  #newTask:hover { background: rgba(0,0,0,.045); }
+  #newTask .icon { width: 16px; height: 16px; color: var(--sub); }
+
+  #searchRow { margin-top: 10px; }
+  #histSearch {
+    width: 100%; font: inherit; font-size: 13px; color: var(--text);
+    background: #fff; border: 1px solid var(--line); border-radius: 8px;
+    padding: 7px 10px; outline: none;
+  }
+  #histSearch:focus { border-color: #c9c9cf; }
+  #histSearch::placeholder { color: var(--ghost); }
+
+  #history { flex: 1; overflow-y: auto; min-height: 0; margin: 6px -4px 0; padding: 0 4px; }
+  .hist-group {
+    font-size: 12px; font-weight: 500; color: var(--faint);
+    padding: 16px 8px 5px;
+  }
+  .hist-group:first-child { padding-top: 8px; }
+  .hist { padding: 6px 8px; border-radius: 8px; cursor: pointer; transition: background .15s ease; }
+  .hist:hover { background: rgba(0,0,0,.04); }
+  .hist.active { background: rgba(0,0,0,.065); }
+  .hist .q { font-size: 13.5px; color: var(--sub);
+             white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+             transition: color .15s ease; }
+  .hist:hover .q, .hist.active .q { color: var(--text); }
+  .empty { color: var(--faint); font-size: 12.5px; padding: 10px 8px; display: block; }
+
+  .dot {
+    width: 6px; height: 6px; border-radius: 50%; background: #d8d8de;
+    display: inline-block; flex: 0 0 6px; align-self: center;
+    transition: background .3s ease;
+  }
+  .dot.on { background: var(--accent); animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .25; } }
+
+  /* Projects + Chats sections in the sidebar list */
+  .sec-head {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 12px; font-weight: 500; color: var(--faint);
+    padding: 16px 8px 5px;
+  }
+  .sec-head:first-child { padding-top: 8px; }
+  .sec-head .icon-btn { width: 22px; height: 22px; }
+  .sec-head .icon-btn .icon { width: 13px; height: 13px; }
+  .proj-row {
+    display: flex; align-items: center; gap: 7px;
+    padding: 6px 8px; border-radius: 8px; cursor: pointer;
+    transition: background .15s ease;
+  }
+  .proj-row:hover { background: rgba(0,0,0,.04); }
+  .proj-row .icon { width: 15px; height: 15px; color: var(--faint); }
+  .proj-row .pname { flex: 1; min-width: 0; font-size: 13.5px; color: var(--text);
+                     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .proj-row .pcount { font-size: 11.5px; color: var(--faint); font-variant-numeric: tabular-nums; }
+  .proj-tasks { margin-left: 15px; border-left: 1px solid var(--line-soft); padding-left: 5px; }
+  .proj-empty { color: var(--ghost); font-size: 12px; line-height: 1.45; padding: 2px 8px 4px; }
+  .hist { position: relative; padding-right: 28px; }
+  .row-menu {
+    flex: 0 0 auto; width: 22px; height: 22px; border: none; background: transparent;
+    border-radius: 6px; color: var(--faint); cursor: pointer; opacity: 0;
+    font-size: 12px; line-height: 1; padding: 0; letter-spacing: .02em;
+    transition: opacity .15s ease, background .15s ease, color .15s ease;
+  }
+  .hist .row-menu { position: absolute; top: 4px; right: 4px; }
+  .hist:hover .row-menu, .proj-row:hover .row-menu, .row-menu:focus-visible { opacity: 1; }
+  .row-menu:hover { background: rgba(0,0,0,.07); color: var(--text); }
+  .ctx-menu { position: fixed; z-index: 60; }
+  .pop .mi.danger { color: var(--danger); }
+
+  /* Identity row: avatar + name at the foot of the sidebar */
+  .side-foot { border-top: 1px solid var(--line-soft); padding-top: 10px; margin-top: 10px; position: relative; }
+  #idRow {
+    display: flex; align-items: center; gap: 9px; width: 100%;
+    border: none; background: transparent; cursor: pointer;
+    padding: 5px 6px; border-radius: 9px; text-align: left;
+    transition: background .15s ease;
+  }
+  #idRow:hover { background: rgba(0,0,0,.045); }
+  .avatar {
+    width: 30px; height: 30px; flex: 0 0 30px; border-radius: 50%;
+    overflow: hidden; background: #dfe3e8;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .avatar-fallback { font-size: 13px; font-weight: 600; color: var(--sub); }
+  .id-name { flex: 1; min-width: 0; font-size: 13.5px; font-weight: 500; color: var(--text);
+             white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #idRow .id-chev { width: 13px; height: 13px; color: var(--faint); }
+  #idMenu { bottom: calc(100% + 6px); left: 0; min-width: 220px; }
+
+  /* ---------- main pane ---------- */
+  main { flex: 1; display: flex; flex-direction: column; min-width: 0; background: var(--bg); }
+  #topbar {
+    flex: 0 0 auto; display: flex; align-items: center; gap: 8px;
+    padding: 9px 16px; border-bottom: 1px solid var(--line-soft);
+  }
+  #topTitle {
+    font-size: 14px; font-weight: 500; color: var(--text);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  #thread { flex: 1; overflow-y: auto; min-height: 0; }
+  .thread-inner { max-width: 768px; margin: 0 auto; padding: 28px 24px 40px; }
+
+  #paneEmpty { padding-top: 15vh; text-align: center; }
+  #paneEmpty h2 { font-size: 27px; font-weight: 400; letter-spacing: -.01em; margin: 0; }
+  #paneEmpty p { color: var(--faint); font-size: 13.5px; margin: 12px auto 0; max-width: 420px; line-height: 1.6; }
+
+  .user-row { display: flex; justify-content: flex-end; margin-bottom: 24px; }
+  .user-bubble {
+    background: var(--bubble); border-radius: 18px; padding: 10px 16px;
+    font-size: 14.5px; line-height: 1.55; max-width: 85%; color: #16222e;
+    white-space: pre-wrap; word-break: break-word;
+  }
+
+  /* Steps: one subtle Codex-style line, expandable */
+  #stepsBlock { margin-bottom: 6px; }
+  #stepsHead {
+    display: inline-flex; align-items: center; gap: 7px;
+    border: none; background: transparent; cursor: pointer; padding: 3px 6px 3px 0;
+    font-size: 13px; color: var(--faint); border-radius: 6px;
+    transition: color .15s ease;
+  }
+  #stepsHead:hover { color: var(--text); }
+  #stepsChev { display: inline-block; font-size: 15px; line-height: 1; color: var(--ghost);
+               transition: transform .18s ease; }
+  #stepsHead.open #stepsChev { transform: rotate(90deg); }
+  #feed { padding: 2px 0 10px 13px; font-size: 12.5px; line-height: 1.85; color: var(--sub); }
+  #feed .ln { white-space: pre-wrap; word-break: break-word; animation: fadein .25s ease; }
+  #feed .ts { color: var(--ghost); margin-right: 9px; font-variant-numeric: tabular-nums; }
+  #feed .dim { color: var(--faint); }
+  @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+
+  /* Report (markdown subset rendering) */
+  .md { font-size: 15px; line-height: 1.7; color: #242428; transition: opacity .25s ease; }
+  .md.fading { opacity: 0; }
+  .md p { margin: 0 0 11px; }
+  .md h3 { font-size: 16.5px; font-weight: 600; color: var(--text); margin: 18px 0 8px; }
+  .md h4, .md h5 { font-size: 14.5px; font-weight: 600; color: var(--text); margin: 15px 0 6px; }
+  .md ul, .md ol { margin: 0 0 11px; padding-left: 21px; }
+  .md li { margin: 3px 0; }
+  .md strong { color: var(--text); font-weight: 600; }
+  .md code {
+    font-family: var(--mono); font-size: 12.5px;
+    background: rgba(0,0,0,.05); padding: 1px 5px; border-radius: 4px;
+  }
+  .md .placeholder { color: var(--faint); }
+
+  /* Approval card: the brakes, shown in the thread */
+  #approvalCard {
+    background: #ffffff; border: 1px solid var(--line); border-radius: 16px;
+    padding: 16px 18px; margin: 18px 0 22px;
+    box-shadow: 0 1px 2px rgba(0,0,0,.03), 0 12px 32px rgba(0,0,0,.06);
+  }
+  #approvalCard .ac-title { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
+  #approvalCard .ac-summary { font-size: 14.5px; line-height: 1.6; color: var(--text);
+    white-space: pre-wrap; word-break: break-word; }
+  #approvalCard .ac-more { color: var(--faint); font-size: 12.5px; margin-top: 8px; }
+  #approvalCard .ac-actions { display: flex; gap: 10px; margin-top: 14px; }
+  #approvalCard button { cursor: pointer; border-radius: 999px;
+    font-size: 13.5px; font-weight: 500; padding: 8px 20px;
+    transition: background .15s ease, opacity .15s ease, border-color .15s ease; }
+  #acApprove { background: #111113; color: #fff; border: 1px solid #111113; }
+  #acApprove:hover { background: #2c2c2f; }
+  #acDeny { background: transparent; color: var(--danger); border: 1px solid var(--line); }
+  #acDeny:hover { border-color: var(--danger); }
+  #approvalCard button:disabled { opacity: .4; cursor: default; }
+
+  /* Changes: the review screen for a run's file edits */
+  #histChanges, #liveChanges { margin-top: 26px; }
+  .chg-head { display: flex; align-items: center; gap: 10px; margin-bottom: 9px; }
+  .chg-title { font-size: 13px; font-weight: 600; color: var(--text); }
+  .chg-count { font-size: 12.5px; color: var(--faint); }
+  .chg-head .spacer { flex: 1; }
+  .chg-btn {
+    cursor: pointer; border: 1px solid var(--line); background: transparent;
+    border-radius: 999px; font-size: 12.5px; font-weight: 500; color: var(--text);
+    padding: 5px 14px; transition: border-color .15s ease, background .15s ease, opacity .15s ease;
+  }
+  .chg-btn:hover { border-color: #c9c9cf; background: #fafafa; }
+  .chg-btn:disabled { opacity: .4; cursor: default; }
+  .chg-file { border: 1px solid var(--line-soft); border-radius: 12px; margin-bottom: 8px; overflow: hidden; }
+  .chg-row { display: flex; align-items: center; gap: 9px; padding: 9px 12px; cursor: pointer; }
+  .chg-row:hover { background: #fafafa; }
+  .chg-kind {
+    font-size: 10.5px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase;
+    padding: 2.5px 7px; border-radius: 999px; background: #f0f0f1; color: var(--sub);
+    flex: 0 0 auto;
+  }
+  .chg-kind.created { background: #e5f2e7; color: #256b31; }
+  .chg-kind.deleted { background: #fbeae8; color: var(--danger); }
+  .chg-name { font-size: 13.5px; font-weight: 500; color: var(--text);
+              white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .chg-nums { font-size: 12px; font-variant-numeric: tabular-nums; flex: 0 0 auto; }
+  .chg-nums .add { color: #256b31; }
+  .chg-nums .del { color: var(--danger); }
+  .chg-reverted { font-size: 12.5px; color: var(--faint); }
+  .chg-actions { display: flex; gap: 10px; margin-left: auto; flex: 0 0 auto; align-items: center; }
+  .chg-review { display: inline-flex; align-items: center; gap: 5px;
+                font-size: 12.5px; color: var(--sub); cursor: pointer; }
+  .chg-review input { margin: 0; cursor: pointer; }
+  .chg-diff { border-top: 1px solid var(--line-soft); background: #fcfcfc;
+              padding: 9px 10px; overflow-x: auto; }
+  .chg-diff pre { margin: 0; font-family: var(--mono); font-size: 12px; line-height: 1.65; }
+  .chg-diff .dl { padding: 0 6px; border-radius: 3px; white-space: pre-wrap; word-break: break-all; }
+  .chg-diff .dl.add { background: #e9f6ec; }
+  .chg-diff .dl.del { background: #fdecea; }
+  .chg-diff .dl.hunk, .chg-diff .dl.meta { color: var(--faint); }
+  .chg-note { font-size: 12.5px; color: var(--faint); line-height: 1.5; padding: 1px 2px; }
+
+  /* Pulse: watchers, standing tasks, while-you-were-away briefing */
+  #pulseBtn {
+    margin-top: 2px; width: 100%; display: flex; align-items: center; gap: 9px;
+    background: transparent; border: none; border-radius: 8px;
+    font-size: 14px; color: var(--text); padding: 7px 8px; cursor: pointer;
+    text-align: left; transition: background .15s ease;
+  }
+  #pulseBtn:hover { background: rgba(0,0,0,.045); }
+  #pulseBtn.active { background: rgba(0,0,0,.065); }
+  #pulseBtn .icon { width: 16px; height: 16px; color: var(--sub); }
+  .pulse-badge {
+    margin-left: auto; background: var(--accent); color: #fff;
+    font-size: 11px; font-weight: 600; min-width: 19px; height: 19px;
+    border-radius: 999px; display: inline-flex; align-items: center;
+    justify-content: center; padding: 0 5px;
+  }
+  .pl-section { margin-bottom: 30px; }
+  .pl-card { border: 1px solid var(--line-soft); border-radius: 12px; margin-bottom: 8px; overflow: hidden; }
+  .pl-row { display: flex; align-items: center; gap: 9px; padding: 9px 12px; }
+  .pl-row.clickable { cursor: pointer; }
+  .pl-row.clickable:hover { background: #fafafa; }
+  .pl-dot { width: 9px; height: 9px; border-radius: 50%; background: #d8d8de; flex: 0 0 9px; align-self: center; }
+  .pl-dot.up { background: #2f9e44; }
+  .pl-dot.down { background: var(--danger); }
+  .pl-dot.changed { background: #e8a13a; }
+  .pl-name { font-size: 13.5px; font-weight: 500; color: var(--text); min-width: 0;
+             white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pl-meta { font-size: 12px; color: var(--faint); flex: 0 0 auto; font-variant-numeric: tabular-nums; }
+  .pl-status { font-size: 10.5px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase;
+               padding: 2.5px 7px; border-radius: 999px; background: #f0f0f1; color: var(--sub); flex: 0 0 auto; }
+  .pl-status.done { background: #e5f2e7; color: #256b31; }
+  .pl-status.needs-approval { background: #fdf0dd; color: #8a5a12; }
+  .pl-status.failed { background: #fbeae8; color: var(--danger); }
+  .pl-status.running { background: var(--bubble); color: #2c4a6b; }
+  .pl-detail { border-top: 1px solid var(--line-soft); background: #fcfcfc; padding: 9px 12px;
+               font-size: 12.5px; color: var(--sub); line-height: 1.55; }
+  .pl-detail pre { margin: 6px 0 0; font-family: var(--mono); font-size: 11.5px; line-height: 1.6; }
+  .pl-detail .dl { white-space: pre-wrap; word-break: break-all; }
+  .pl-detail .dl.add { color: #256b31; }
+  .pl-detail .dl.del { color: var(--danger); }
+  .pl-form { border: 1px dashed var(--line); border-radius: 12px; padding: 12px; margin-top: 10px; }
+  .pl-form input[type=text], .pl-form input[type=url], .pl-form textarea {
+    width: 100%; font: inherit; font-size: 13.5px; color: var(--text);
+    background: #fff; border: 1px solid var(--line); border-radius: 8px;
+    padding: 8px 10px; outline: none; margin-bottom: 8px; display: block;
+  }
+  .pl-form input:focus, .pl-form textarea:focus { border-color: #c9c9cf; }
+  .pl-form textarea { resize: vertical; min-height: 54px; font-family: inherit; }
+  .pl-form .pl-form-row { display: flex; gap: 8px; align-items: center; }
+  .pl-form .pl-form-row input { flex: 1; }
+  .pl-form .pl-form-row input.pl-num { flex: 0 0 110px; }
+  .pl-check { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--sub); cursor: pointer; }
+  .pl-brief-item { display: flex; gap: 9px; padding: 8px 12px; border: 1px solid var(--line-soft);
+                   border-radius: 12px; margin-bottom: 8px; font-size: 13.5px; line-height: 1.5; }
+  .pl-brief-item .pl-meta { margin-left: auto; }
+
+  /* ---------- composer ---------- */
+  #composerWrap { background: var(--bg); }
+  .composer-inner { max-width: 768px; margin: 0 auto; padding: 6px 24px 18px; }
+  #err { color: var(--danger); font-size: 12.5px; min-height: 15px; margin-bottom: 6px; }
+  .composer {
+    background: #ffffff; border: 1px solid var(--line); border-radius: 24px;
+    box-shadow: 0 1px 2px rgba(0,0,0,.03), 0 14px 38px rgba(0,0,0,.055);
+    transition: border-color .2s ease;
+  }
+  .composer:focus-within { border-color: #c9c9cf; }
+  .composer textarea {
+    width: 100%; border: none; background: transparent; resize: none;
+    color: var(--text); font: inherit; font-size: 15px; line-height: 1.55;
+    padding: 14px 18px 2px; outline: none; display: block;
+  }
+  .composer textarea::placeholder { color: var(--ghost); }
+  .composer-bar { display: flex; align-items: center; gap: 10px; padding: 6px 10px 10px 12px; position: relative; }
+  .spacer { flex: 1; }
+
+  /* Brain pill + Codex-style model-picker popover */
+  .brain-wrap { position: relative; }
+  #brainPill {
+    display: inline-flex; align-items: center; gap: 6px;
+    border: 1px solid transparent; background: #f4f4f5; border-radius: 999px;
+    font-size: 13px; font-weight: 500; color: var(--text);
+    padding: 6px 12px; cursor: pointer;
+    transition: background .15s ease, border-color .15s ease;
+  }
+  #brainPill:hover { background: #ededee; }
+  #brainPill .icon { width: 12px; height: 12px; color: var(--faint); }
+  #brainPop { bottom: calc(100% + 10px); left: 0; min-width: 248px; border-radius: 16px; padding: 6px; }
+  .brain-opt {
+    display: flex; align-items: flex-start; gap: 9px; cursor: pointer;
+    padding: 8px 9px; border-radius: 10px; transition: background .15s ease;
+  }
+  .brain-opt:hover { background: #f4f4f5; }
+  .brain-opt input { position: absolute; opacity: 0; pointer-events: none; }
+  .brain-opt .bo-main { flex: 1; min-width: 0; }
+  .brain-opt .bo-name { display: block; font-size: 13.5px; font-weight: 500; color: var(--text); }
+  .brain-opt .bo-desc { display: block; font-size: 12px; color: var(--faint); margin-top: 1px; line-height: 1.45; }
+  .brain-opt .bo-check { width: 15px; height: 15px; color: var(--text); opacity: 0; margin-top: 2px; }
+  .brain-opt input:checked ~ .bo-check { opacity: 1; }
+  .brain-opt input:focus-visible ~ .bo-main .bo-name { outline: 1px solid var(--accent); outline-offset: 2px; }
+
+  .round-btn {
+    width: 32px; height: 32px; flex: 0 0 32px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; padding: 0;
+    transition: opacity .2s ease, background .2s ease, border-color .2s ease;
+  }
+  .round-btn .icon { width: 16px; height: 16px; }
+  #run { background: #111113; color: #ffffff; border: 1px solid #111113; }
+  #run:hover:not(:disabled) { background: #2c2c2f; }
+  #run:disabled { background: #e4e4e7; border-color: #e4e4e7; color: #a9a9b0; cursor: default; }
+  #stop { background: #ffffff; border: 1px solid var(--line); display: none; }
+  #stop .stop-sq { width: 11px; height: 11px; border-radius: 2.5px; background: var(--danger); display: block; }
+  #stop.show { display: inline-flex; }
+  #stop:hover { border-color: var(--danger); }
+
+  @media (max-width: 760px) {
+    .app { flex-direction: column; }
+    #sidebar { width: 100%; flex: 0 0 auto; border-right: none;
+               border-bottom: 1px solid var(--line-soft); padding: 12px 12px 10px; }
+    .app.side-hidden #sidebar { display: none; }
+    #newTask { margin-top: 10px; }
+    #history { flex: none; max-height: 132px; }
+    .side-foot { margin-top: 10px; padding-top: 10px; }
+    .thread-inner { padding: 20px 16px 32px; }
+    .composer-inner { padding: 6px 12px 12px; }
+    #paneEmpty { padding-top: 8vh; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside id="sidebar">
+    <div class="side-head">
+      <button class="brand-btn" id="brandBtn" aria-haspopup="true" aria-expanded="false">
+        <span class="brand" id="brandName">Otto</span>
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+      </button>
+      <div class="side-head-icons">
+        <button class="icon-btn" id="groupToggle" aria-pressed="true" title="Group past tasks by date">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"></line><circle cx="9" cy="7" r="2.1" fill="var(--side)"></circle><line x1="4" y1="17" x2="20" y2="17"></line><circle cx="15" cy="17" r="2.1" fill="var(--side)"></circle></svg>
+        </button>
+        <button class="icon-btn" id="searchToggle" aria-pressed="false" title="Search past tasks">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.2" y2="16.2"></line></svg>
+        </button>
+      </div>
+      <div class="pop" id="brandMenu" hidden>
+        <div class="mi-head"><b id="bmName">Otto</b><span id="brandSub">MSI EdgeXpert</span></div>
+        <button class="mi" id="bmNew">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+          New task
+        </button>
+        <a class="mi" href="/logout">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+          Log out
+        </a>
+      </div>
+    </div>
+    <button id="newTask">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+      New task
+    </button>
+    <button id="pulseBtn">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+      Pulse
+      <span id="pulseBadge" class="pulse-badge" hidden></span>
+    </button>
+    <div id="searchRow" hidden>
+      <input id="histSearch" type="text" placeholder="Search past tasks" autocomplete="off">
+    </div>
+    <nav id="history"><span class="empty">Loading…</span></nav>
+    <div class="side-foot">
+      <button id="idRow" aria-haspopup="true" aria-expanded="false">
+        <span class="avatar"><span class="avatar-fallback" id="avatarInitial">M</span><img id="avatarImg" alt="" hidden></span>
+        <span class="id-name">Matthew</span>
+        <svg class="icon id-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 15 12 9 18 15"></polyline></svg>
+      </button>
+      <div class="pop" id="idMenu" hidden>
+        <button class="mi" id="miAvatar">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"></rect><circle cx="9" cy="9" r="2"></circle><path d="M21 15l-5-5L5 21"></path></svg>
+          Change profile picture…
+        </button>
+        <a class="mi" href="/logout">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+          Log out
+        </a>
+      </div>
+      <input type="file" id="avatarFile" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
+    </div>
+  </aside>
+
+  <main>
+    <header id="topbar">
+      <button class="icon-btn" id="sideToggle" title="Show or hide the sidebar">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2.5"></rect><line x1="9.5" y1="4" x2="9.5" y2="20"></line></svg>
+      </button>
+      <div id="topTitle">New task</div>
+    </header>
+    <div id="thread">
+      <div class="thread-inner">
+        <div id="paneEmpty">
+          <h2>What should Otto do?</h2>
+          <p>Give Otto a task below — it works through the steps here and reports back. Anything consequential pauses for your approval first.</p>
+        </div>
+
+        <div id="paneLive" hidden>
+          <div class="user-row"><div class="user-bubble" id="liveTask"></div></div>
+          <div id="stepsBlock">
+            <button id="stepsHead" class="open" aria-expanded="true">
+              <span class="dot" id="feedDot"></span><span id="stepsLabel">Working…</span><span id="stepsChev">›</span>
+            </button>
+            <div id="feed"><div class="ln dim">Nothing running. Otto's steps will appear here.</div></div>
+          </div>
+          <div id="approvalCard" hidden>
+            <div class="ac-title">Approval needed</div>
+            <div class="ac-summary" id="acSummary"></div>
+            <div class="ac-more" id="acMore"></div>
+            <div class="ac-actions">
+              <button id="acApprove">Approve</button>
+              <button id="acDeny">Deny</button>
+            </div>
+          </div>
+          <div id="liveReport" class="md"><span class="placeholder">The finished report will appear here.</span></div>
+          <div id="liveChanges"></div>
+        </div>
+
+        <div id="paneHist" hidden>
+          <div class="user-row"><div class="user-bubble" id="histTask"></div></div>
+          <div id="histReport" class="md"></div>
+          <div id="histChanges"></div>
+        </div>
+
+        <div id="panePulse" hidden>
+          <div class="pl-section">
+            <div class="chg-head">
+              <span class="chg-title">While you were away</span>
+              <span class="chg-count" id="pulseBriefCount"></span>
+              <span class="spacer"></span>
+              <button class="chg-btn" id="pulseSeenBtn">Mark seen</button>
+            </div>
+            <div id="pulseBriefing"></div>
+          </div>
+          <div class="pl-section">
+            <div class="chg-head"><span class="chg-title">Watched websites</span><span class="chg-count" id="pulseWatchNote"></span></div>
+            <div id="pulseWatchers"></div>
+            <div class="pl-form">
+              <input type="url" id="wUrl" placeholder="https://example.com" autocomplete="off">
+              <div class="pl-form-row">
+                <input type="text" id="wLabel" placeholder="Label (optional)" autocomplete="off">
+                <input type="text" id="wInterval" class="pl-num" placeholder="Every 60 min" inputmode="numeric" autocomplete="off">
+              </div>
+              <button class="chg-btn" id="wAdd">Watch this site</button>
+            </div>
+          </div>
+          <div class="pl-section">
+            <div class="chg-head"><span class="chg-title">Standing tasks</span><span class="chg-count" id="pulseTaskNote"></span></div>
+            <div id="pulseTasks"></div>
+            <div class="pl-form">
+              <input type="text" id="tTitle" placeholder="Title (optional)" autocomplete="off">
+              <textarea id="tInstruction" placeholder="What should Otto do, on its own?"></textarea>
+              <div class="pl-form-row">
+                <label class="pl-check"><input type="checkbox" id="tAnytime"> Run anytime, even overnight</label>
+                <span class="spacer"></span>
+                <button class="chg-btn" id="tAdd">Add standing task</button>
+              </div>
+            </div>
+            <p class="chg-note">Otto works through standing tasks one at a time, on its own. Anything that would send a message or delete a file is held for your approval instead of happening — it lands in the briefing above. Queued tasks wait out the night (21:30–09:00 Bangui) unless marked anytime.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="composerWrap">
+      <div class="composer-inner">
+        <div id="err"></div>
+        <div class="composer">
+          <textarea id="task" rows="2" placeholder="What should Otto do?"></textarea>
+          <div class="composer-bar">
+            <div class="brain-wrap">
+              <button id="brainPill" aria-haspopup="true" aria-expanded="false">
+                <span id="brainPillLabel">Auto</span>
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+              </button>
+              <div class="pop" id="brainPop" hidden>
+                <label class="brain-opt">
+                  <input type="radio" name="brain" value="auto" checked>
+                  <span class="bo-main"><span class="bo-name">Auto</span><span class="bo-desc">Otto picks the brain for each task</span></span>
+                  <svg class="bo-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                </label>
+                <label class="brain-opt">
+                  <input type="radio" name="brain" value="local">
+                  <span class="bo-main"><span class="bo-name">Local</span><span class="bo-desc">Runs on this machine — private, no API cost</span></span>
+                  <svg class="bo-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                </label>
+                <label class="brain-opt">
+                  <input type="radio" name="brain" value="frontier">
+                  <span class="bo-main"><span class="bo-name">Frontier</span><span class="bo-desc" id="frontierDesc">The smartest brain, for hard tasks</span></span>
+                  <svg class="bo-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                </label>
+              </div>
+            </div>
+            <div class="spacer"></div>
+            <button id="stop" class="round-btn" title="Stop the current task"><span class="stop-sq"></span></button>
+            <button id="run" class="round-btn" title="Run">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+  // Session expired -> the API answers 401; go back to the sign-in page.
+  (function () {
+    var _fetch = window.fetch;
+    window.fetch = function () {
+      return _fetch.apply(this, arguments).then(function (r) {
+        if (r.status === 401) location.href = '/login';
+        return r;
+      });
+    };
+  })();
+</script>
+<script>
+const $ = id => document.getElementById(id);
+const threadEl = $('thread'), feedEl = $('feed');
+const liveReportEl = $('liveReport'), histReportEl = $('histReport');
+let since = 0, polling = null, feedStarted = false;
+let view = 'new';              // 'new' | 'live' | a history stamp
+let activeStamp = null;
+let liveShownFor = null;       // run_info.started we already surfaced
+let runStartedAt = null;       // ms epoch, for the "Worked for Xs" line
+let histItems = [];            // last /api/history payload
+let histGrouped = true;        // sidebar grouping: Today / Yesterday / Earlier
+let histQuery = '';
+
+/* ---------- panes ---------- */
+function showPane(name) {
+  $('paneEmpty').hidden = name !== 'empty';
+  $('paneLive').hidden = name !== 'live';
+  $('paneHist').hidden = name !== 'hist';
+  $('panePulse').hidden = name !== 'pulse';
+  threadEl.scrollTop = 0;
+}
+function setTitle(t) { $('topTitle').textContent = t || 'New task'; }
+
+/* ---------- safe markdown subset: escape first, then format ---------- */
+function esc(s) {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function inline(s) {  // s is already escaped
+  return s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+          .replace(/`([^`]+)`/g, '<code>$1</code>');
+}
+function renderMarkdown(text) {
+  const lines = String(text).split('\n');
+  let html = '', listTag = null;
+  const closeList = () => { if (listTag) { html += '</' + listTag + '>'; listTag = null; } };
+  for (const raw of lines) {
+    const line = raw.replace(/\s+$/, '');
+    let m;
+    if ((m = line.match(/^(#{1,3})\s+(.*)/))) {
+      closeList();
+      const tag = 'h' + (m[1].length + 2);
+      html += '<' + tag + '>' + inline(esc(m[2])) + '</' + tag + '>';
+    } else if ((m = line.match(/^\s*[-*]\s+(.*)/))) {
+      if (listTag !== 'ul') { closeList(); html += '<ul>'; listTag = 'ul'; }
+      html += '<li>' + inline(esc(m[1])) + '</li>';
+    } else if ((m = line.match(/^\s*\d+[.)]\s+(.*)/))) {
+      if (listTag !== 'ol') { closeList(); html += '<ol>'; listTag = 'ol'; }
+      html += '<li>' + inline(esc(m[1])) + '</li>';
+    } else if (line.trim() === '') {
+      closeList();
+    } else {
+      closeList();
+      html += '<p>' + inline(esc(line)) + '</p>';
+    }
+  }
+  closeList();
+  return html;
+}
+function setReportInto(el, text) {
+  el.classList.add('fading');
+  setTimeout(() => {
+    el.innerHTML = renderMarkdown(text);
+    el.classList.remove('fading');
+  }, 180);
+}
+function setPlaceholderInto(el, text) {
+  el.innerHTML = '<span class="placeholder"></span>';
+  el.querySelector('.placeholder').textContent = text;
+}
+
+/* ---------- steps line: "Working…" -> "Worked for Xs", expandable ---------- */
+function parseStarted(str) {
+  if (!str) return null;
+  const d = new Date(String(str).replace(' ', 'T'));
+  return isNaN(d.getTime()) ? null : d.getTime();
+}
+function fmtDur(ms) {
+  const s = Math.max(1, Math.round(ms / 1000));
+  if (s < 60) return s + 's';
+  const m = Math.floor(s / 60), r = s % 60;
+  return r ? (m + 'm ' + r + 's') : (m + 'm');
+}
+function setStepsRunning() {
+  $('stepsLabel').textContent = 'Working…';
+  feedEl.hidden = false;
+  $('stepsHead').classList.add('open');
+  $('stepsHead').setAttribute('aria-expanded', 'true');
+}
+function setStepsDone() {
+  const dur = runStartedAt ? fmtDur(Date.now() - runStartedAt) : null;
+  $('stepsLabel').textContent = dur ? ('Worked for ' + dur) : 'Worked';
+  feedEl.hidden = true;
+  $('stepsHead').classList.remove('open');
+  $('stepsHead').setAttribute('aria-expanded', 'false');
+}
+$('stepsHead').onclick = () => {
+  const open = feedEl.hidden;
+  feedEl.hidden = !open;
+  $('stepsHead').classList.toggle('open', open);
+  $('stepsHead').setAttribute('aria-expanded', String(open));
+};
+
+/* ---------- profile picture ---------- */
+let avatarShown = null;   // last has_avatar state applied to the DOM
+function updateAvatar(has) {
+  if (has === avatarShown) return;
+  avatarShown = has;
+  $('avatarImg').hidden = !has;
+  $('avatarInitial').style.display = has ? 'none' : '';
+  if (has) $('avatarImg').src = '/api/avatar?t=' + Date.now();
+}
+
+/* ---------- status: update spans in place (no layout jump) ---------- */
+async function refreshStatus() {
+  try {
+    const s = await (await fetch('/api/status')).json();
+    if (s.machine_label) {
+      $('brandSub').textContent = s.machine_label;
+      document.title = (s.agent_name || 'Otto') + ' — ' + s.machine_label;
+    }
+    if (s.agent_name) { $('brandName').textContent = s.agent_name; $('bmName').textContent = s.agent_name; }
+    $('frontierDesc').textContent = s.frontier_enabled
+      ? 'The smartest brain, for hard tasks'
+      : 'The smartest brain — not configured yet (needs an API key)';
+    $('feedDot').className = 'dot' + (s.running ? ' on' : '');
+    updateAvatar(!!s.has_avatar);
+    if (typeof s.pulse_unseen === 'number') updatePulseBadge(s.pulse_unseen);
+    $('stop').classList.toggle('show', !!s.running);
+    $('run').disabled = !!s.running;
+    if (s.running && !polling) startPolling();
+    // Page (re)loaded mid-run: surface the live thread once per run.
+    if (s.running && view === 'new' && s.run_info && liveShownFor !== s.run_info.started) {
+      liveShownFor = s.run_info.started;
+      runStartedAt = parseStarted(s.run_info.started) || Date.now();
+      enterLiveView(s.run_info.task || '');
+    }
+  } catch (e) { /* server busy; try again next tick */ }
+}
+
+/* ---------- history (sidebar): grouped Codex-style ---------- */
+function applyActive() {
+  document.querySelectorAll('#history .hist').forEach(d => {
+    d.classList.toggle('active', d.dataset.stamp === activeStamp);
+  });
+}
+function dayKey(offset) {
+  const d = new Date(); d.setDate(d.getDate() - offset);
+  const p = n => String(n).padStart(2, '0');
+  return '' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate());
+}
+function groupOf(stamp) {
+  const day = String(stamp || '').slice(0, 8);
+  if (day === dayKey(0)) return 'Today';
+  if (day === dayKey(1)) return 'Yesterday';
+  return 'Earlier';
+}
+/* ---------- projects: folders for the task history ---------- */
+let projectsStore = { projects: [], assign: {} };
+const projOpen = new Set();   // ids of expanded folders
+
+async function apiPost(path, body) {
+  const r = await fetch(path, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body || {})
+  });
+  return r.json().catch(() => ({}));
+}
+async function loadProjects() {
+  try {
+    const s = await (await fetch('/api/projects')).json();
+    if (s && Array.isArray(s.projects)) projectsStore = s;
+  } catch (e) {}
+}
+async function refreshSidebar() { await loadProjects(); await loadHistory(); }
+
+async function newProject() {
+  const name = prompt('Name the project:');
+  if (!name || !name.trim()) return;
+  const res = await apiPost('/api/projects', { name });
+  if (res.ok && res.project) { projOpen.add(res.project.id); refreshSidebar(); }
+}
+async function renameProject(p) {
+  const name = prompt('Rename project:', p.name);
+  if (!name || !name.trim() || name.trim() === p.name) return;
+  const res = await apiPost('/api/projects/rename', { id: p.id, name });
+  if (res.ok) refreshSidebar();
+}
+async function deleteProject(p) {
+  if (!confirm('Delete the project “' + p.name + '”? Its tasks stay — they just become unfiled.')) return;
+  const res = await apiPost('/api/projects/delete', { id: p.id });
+  if (res.ok) { projOpen.delete(p.id); refreshSidebar(); }
+}
+async function moveTask(stamp, pid) {
+  const res = await apiPost('/api/history/move', { stamp, project: pid });
+  if (res.ok) { if (pid) projOpen.add(pid); refreshSidebar(); }
+}
+
+/* One shared ••• popover menu, anchored to the button that opened it. */
+let ctxMenuEl = null;
+function closeCtxMenu() { if (ctxMenuEl) { ctxMenuEl.remove(); ctxMenuEl = null; } }
+function openCtxMenu(anchor, items) {
+  closeCtxMenu(); closePops();
+  const m = document.createElement('div');
+  m.className = 'pop ctx-menu';
+  items.forEach(([label, fn, danger]) => {
+    const b = document.createElement('button');
+    b.className = 'mi' + (danger ? ' danger' : '');
+    b.textContent = label;
+    b.onclick = e => { e.stopPropagation(); closeCtxMenu(); fn(); };
+    m.appendChild(b);
+  });
+  document.body.appendChild(m);
+  const r = anchor.getBoundingClientRect();
+  m.style.top = Math.min(r.bottom + 4, window.innerHeight - items.length * 38 - 16) + 'px';
+  m.style.left = Math.max(8, Math.min(r.right - 210, window.innerWidth - 226)) + 'px';
+  m.addEventListener('click', e => e.stopPropagation());
+  ctxMenuEl = m;
+}
+function taskMenu(btn, it) {
+  const items = [];
+  projectsStore.projects.forEach(p => {
+    if (p.id !== it.project)
+      items.push(['Move to ' + p.name, () => moveTask(it.stamp, p.id)]);
+  });
+  if (it.project)
+    items.push(['Remove from project', () => moveTask(it.stamp, null)]);
+  if (!items.length)
+    items.push(['No projects yet', () => {}]);
+  openCtxMenu(btn, items);
+}
+function folderMenu(btn, p) {
+  openCtxMenu(btn, [
+    ['Rename', () => renameProject(p)],
+    ['Delete', () => deleteProject(p), true],
+  ]);
+}
+
+function openTask(it) {
+  view = it.stamp; activeStamp = it.stamp; applyActive();
+  $('histTask').textContent = it.task;
+  setTitle((it.task || '').replace(/\n/g, ' ').slice(0, 140));
+  setReportInto(histReportEl, it.report || '(no report recorded)');
+  $('histChanges').innerHTML = '';
+  loadChanges(it.stamp, $('histChanges'));
+  showPane('hist');
+}
+function makeTaskRow(it) {
+  const d = document.createElement('div');
+  d.className = 'hist';
+  d.dataset.stamp = it.stamp;
+  d.title = it.stamp + (it.brain ? ' · ' + it.brain : '');
+  const qEl = document.createElement('div');
+  qEl.className = 'q';
+  qEl.textContent = (it.task || '').replace(/\n/g, ' ').slice(0, 140) || '(untitled task)';
+  d.appendChild(qEl);
+  const mb = document.createElement('button');
+  mb.className = 'row-menu'; mb.textContent = '•••'; mb.title = 'Task options';
+  mb.setAttribute('aria-label', 'Task options');
+  mb.onclick = e => { e.stopPropagation(); taskMenu(mb, it); };
+  d.appendChild(mb);
+  d.onclick = () => openTask(it);
+  return d;
+}
+function makeFolderRow(p, tasks) {
+  const wrap = document.createElement('div');
+  const row = document.createElement('div');
+  row.className = 'proj-row';
+  row.innerHTML = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>';
+  const nm = document.createElement('span');
+  nm.className = 'pname'; nm.textContent = p.name;
+  const ct = document.createElement('span');
+  ct.className = 'pcount'; ct.textContent = tasks.length ? String(tasks.length) : '';
+  const mb = document.createElement('button');
+  mb.className = 'row-menu'; mb.textContent = '•••'; mb.title = 'Project options';
+  mb.setAttribute('aria-label', 'Project options');
+  mb.onclick = e => { e.stopPropagation(); folderMenu(mb, p); };
+  row.append(nm, ct, mb);
+  row.onclick = () => {
+    if (projOpen.has(p.id)) projOpen.delete(p.id); else projOpen.add(p.id);
+    renderHistory();
+  };
+  wrap.appendChild(row);
+  if (projOpen.has(p.id)) {
+    const box = document.createElement('div');
+    box.className = 'proj-tasks';
+    if (!tasks.length) {
+      const e = document.createElement('div');
+      e.className = 'proj-empty';
+      e.textContent = 'No tasks filed here yet.';
+      box.appendChild(e);
+    }
+    tasks.forEach(it => box.appendChild(makeTaskRow(it)));
+    wrap.appendChild(box);
+  }
+  return wrap;
+}
+function groupHeader(box, g) {
+  const h = document.createElement('div');
+  h.className = 'hist-group';
+  h.textContent = g;
+  box.appendChild(h);
+}
+function renderHistory() {
+  const box = $('history');
+  const q = histQuery.trim().toLowerCase();
+  box.innerHTML = '';
+  if (q) {
+    // Search: one flat, date-grouped list across filed and unfiled tasks.
+    const items = histItems.filter(it => (it.task || '').toLowerCase().includes(q));
+    if (!items.length) {
+      box.innerHTML = '<span class="empty">No past tasks match.</span>';
+      return;
+    }
+    let lastGroup = null;
+    items.forEach(it => {
+      if (histGrouped) {
+        const g = groupOf(it.stamp);
+        if (g !== lastGroup) { lastGroup = g; groupHeader(box, g); }
+      }
+      box.appendChild(makeTaskRow(it));
+    });
+    applyActive();
+    return;
+  }
+  // Projects section: folders first, tasks nested when expanded.
+  const head = document.createElement('div');
+  head.className = 'sec-head';
+  const hl = document.createElement('span');
+  hl.textContent = 'Projects';
+  const add = document.createElement('button');
+  add.className = 'icon-btn'; add.title = 'New project';
+  add.setAttribute('aria-label', 'New project');
+  add.innerHTML = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>';
+  add.onclick = newProject;
+  head.append(hl, add);
+  box.appendChild(head);
+  const known = new Set(projectsStore.projects.map(p => p.id));
+  const byProject = {};
+  const unfiled = [];
+  histItems.forEach(it => {
+    if (it.project && known.has(it.project))
+      (byProject[it.project] = byProject[it.project] || []).push(it);
+    else unfiled.push(it);
+  });
+  if (!projectsStore.projects.length) {
+    const e = document.createElement('div');
+    e.className = 'proj-empty';
+    e.textContent = 'No projects yet — group related tasks into a folder.';
+    box.appendChild(e);
+  }
+  projectsStore.projects.forEach(p => box.appendChild(makeFolderRow(p, byProject[p.id] || [])));
+  // Chats: everything unfiled, date-grouped as before.
+  const ch = document.createElement('div');
+  ch.className = 'sec-head';
+  ch.textContent = 'Chats';
+  box.appendChild(ch);
+  if (!unfiled.length) {
+    const e = document.createElement('span');
+    e.className = 'empty';
+    e.textContent = histItems.length ? 'Everything is filed in a project.' : 'No past tasks yet.';
+    box.appendChild(e);
+  }
+  let lastGroup = null;
+  unfiled.forEach(it => {
+    if (histGrouped) {
+      const g = groupOf(it.stamp);
+      if (g !== lastGroup) { lastGroup = g; groupHeader(box, g); }
+    }
+    box.appendChild(makeTaskRow(it));
+  });
+  applyActive();
+}
+async function loadHistory() {
+  try {
+    histItems = await (await fetch('/api/history')).json();
+    renderHistory();
+  } catch (e) {}
+}
+$('groupToggle').onclick = () => {
+  histGrouped = !histGrouped;
+  $('groupToggle').setAttribute('aria-pressed', String(histGrouped));
+  renderHistory();
+};
+$('searchToggle').onclick = () => {
+  const row = $('searchRow');
+  const show = row.hidden;
+  row.hidden = !show;
+  $('searchToggle').setAttribute('aria-pressed', String(show));
+  if (show) { $('histSearch').focus(); }
+  else { histQuery = ''; $('histSearch').value = ''; renderHistory(); }
+};
+$('histSearch').addEventListener('input', e => { histQuery = e.target.value; renderHistory(); });
+
+/* ---------- changes: review screen for a run's file edits ----------
+   Otto applies edits as it works, so this is review-after: what changed,
+   the diff, a per-file or whole-run Revert (undo from the snapshots the
+   run recorded), and a Reviewed mark that is bookkeeping only. */
+const chgOpen = new Set();   // "stamp:id" keys of expanded diffs
+
+function chgConfirmText(c) {
+  if (c.kind === 'created')
+    return 'Undo this change? This deletes the file Otto created:\n\n' + c.path;
+  if (c.kind === 'deleted')
+    return 'Undo this change? This brings back the file Otto deleted:\n\n' + c.path;
+  return 'Undo this change? This restores the file to what it was before the run:\n\n' + c.path;
+}
+async function revertChange(stamp, c, box) {
+  if (!confirm(chgConfirmText(c))) return;
+  const res = await apiPost('/api/changes/revert', { stamp, id: c.id });
+  if (!res.ok) { $('err').textContent = res.error || 'That undo did not work.'; return; }
+  loadChanges(stamp, box);
+}
+async function revertAllChanges(stamp, changes, box) {
+  const todo = changes.filter(c => c.revertable && !c.reverted);
+  if (!todo.length) return;
+  const names = todo.map(c => '• ' + c.path).join('\n');
+  if (!confirm('Undo all ' + todo.length + ' change' + (todo.length === 1 ? '' : 's') +
+               ' from this run? That means:\n\n' + names)) return;
+  const res = await apiPost('/api/changes/revert-all', { stamp });
+  if (!res.ok) { $('err').textContent = res.error || 'Revert all did not work.'; return; }
+  if (res.failed && res.failed.length)
+    $('err').textContent = 'Some changes could not be undone — see the list.';
+  loadChanges(stamp, box);
+}
+async function reviewChange(stamp, c, value, box) {
+  const res = await apiPost('/api/changes/review',
+                            { stamp, id: c.id, reviewed: value });
+  if (res.ok) loadChanges(stamp, box);
+}
+function chgFileRow(stamp, c, box) {
+  const wrap = document.createElement('div');
+  wrap.className = 'chg-file';
+  const row = document.createElement('div');
+  row.className = 'chg-row';
+  const kind = document.createElement('span');
+  kind.className = 'chg-kind ' + c.kind;
+  kind.textContent = c.kind;
+  const nm = document.createElement('span');
+  nm.className = 'chg-name'; nm.textContent = c.name; nm.title = c.path;
+  row.append(kind, nm);
+  if (c.added || c.deleted) {
+    const nums = document.createElement('span');
+    nums.className = 'chg-nums';
+    if (c.added) {
+      const a = document.createElement('span');
+      a.className = 'add'; a.textContent = '+' + c.added;
+      nums.appendChild(a);
+    }
+    if (c.added && c.deleted) nums.appendChild(document.createTextNode(' '));
+    if (c.deleted) {
+      const d = document.createElement('span');
+      d.className = 'del'; d.textContent = '−' + c.deleted;
+      nums.appendChild(d);
+    }
+    row.appendChild(nums);
+  }
+  const actions = document.createElement('span');
+  actions.className = 'chg-actions';
+  if (c.reverted) {
+    const rv = document.createElement('span');
+    rv.className = 'chg-reverted'; rv.textContent = 'Reverted';
+    actions.appendChild(rv);
+  } else if (c.revertable) {
+    const b = document.createElement('button');
+    b.className = 'chg-btn'; b.textContent = 'Revert';
+    b.onclick = e => { e.stopPropagation(); revertChange(stamp, c, box); };
+    actions.appendChild(b);
+  }
+  const lab = document.createElement('label');
+  lab.className = 'chg-review';
+  lab.title = 'Mark as reviewed (bookkeeping only — the change is already applied)';
+  lab.onclick = e => e.stopPropagation();
+  const cb = document.createElement('input');
+  cb.type = 'checkbox'; cb.checked = !!c.reviewed;
+  cb.onchange = () => reviewChange(stamp, c, cb.checked, box);
+  lab.append(cb, document.createTextNode('Reviewed'));
+  actions.appendChild(lab);
+  row.appendChild(actions);
+  wrap.appendChild(row);
+  const key = stamp + ':' + c.id;
+  const body = document.createElement('div');
+  body.className = 'chg-diff';
+  body.hidden = !chgOpen.has(key);
+  if (c.diff && c.diff.length) {
+    const pre = document.createElement('pre');
+    c.diff.forEach(ln => {
+      const d = document.createElement('div');
+      d.className = 'dl' + (ln.startsWith('+') && !ln.startsWith('+++') ? ' add'
+        : ln.startsWith('-') && !ln.startsWith('---') ? ' del'
+        : ln.startsWith('@@') ? ' hunk'
+        : (ln.startsWith('+++') || ln.startsWith('---')) ? ' meta' : '');
+      d.textContent = ln === '' ? ' ' : ln;
+      pre.appendChild(d);
+    });
+    if (c.diff_truncated) {
+      const t = document.createElement('div');
+      t.className = 'chg-note';
+      t.textContent = 'Diff truncated — this file changed a lot.';
+      pre.appendChild(t);
+    }
+    body.appendChild(pre);
+  } else {
+    const n = document.createElement('div');
+    n.className = 'chg-note';
+    n.textContent = c.revertable
+      ? 'No diff to show for this change.'
+      : 'No snapshot was kept (' + (c.revert_note || 'not a text file') +
+        '), so this change can be seen but not undone.';
+    body.appendChild(n);
+  }
+  wrap.appendChild(body);
+  row.onclick = () => {
+    body.hidden = !body.hidden;
+    if (body.hidden) chgOpen.delete(key); else chgOpen.add(key);
+  };
+  return wrap;
+}
+function renderChanges(box, stamp, changes) {
+  box.innerHTML = '';
+  if (!changes.length) return;
+  const head = document.createElement('div');
+  head.className = 'chg-head';
+  const title = document.createElement('span');
+  title.className = 'chg-title'; title.textContent = 'Changes';
+  const count = document.createElement('span');
+  count.className = 'chg-count';
+  const reviewed = changes.filter(c => c.reviewed).length;
+  count.textContent = changes.length + (changes.length === 1 ? ' file' : ' files') +
+    (reviewed ? ' · ' + reviewed + ' reviewed' : '');
+  const sp = document.createElement('span');
+  sp.className = 'spacer';
+  head.append(title, count, sp);
+  if (changes.some(c => c.revertable && !c.reverted)) {
+    const b = document.createElement('button');
+    b.className = 'chg-btn'; b.textContent = 'Revert all';
+    b.onclick = () => revertAllChanges(stamp, changes, box);
+    head.appendChild(b);
+  }
+  box.appendChild(head);
+  changes.forEach(c => box.appendChild(chgFileRow(stamp, c, box)));
+}
+async function loadChanges(stamp, box) {
+  if (!stamp || !box) return;
+  try {
+    const r = await (await fetch('/api/changes?stamp=' +
+                                  encodeURIComponent(stamp))).json();
+    renderChanges(box, stamp, r.changes || []);
+  } catch (e) {}
+}
+
+/* ---------- live feed: human steps only, never raw engine telemetry ----------
+   The engine log is written for debugging (START brain=… model=…, TASK:,
+   STEP n TOOL x args={…}, END transcript=…). None of that reaches the page:
+   known lines are translated into plain language, telemetry is dropped, and
+   anything unknown is shown only if what survives scrubbing still reads as a
+   plain sentence. The log files on disk are untouched. */
+const TOOL_LABELS = {
+  run_shell: 'Running a command',
+  read_file: 'Reading a file',
+  write_file: 'Writing a file',
+  delete_file: 'Deleting a file (needs your approval)',
+  list_dir: 'Looking through a folder',
+  open_app: 'Opening an app',
+  send_message: 'Sending a message (needs your approval)',
+};
+let feedSawReport = false;   // === AGENT === seen: what follows is the reply, not steps
+let lastStepEl = null, lastStepText = null, lastStepLabel = '', lastStepCount = 0;
+function resetFeedState() {
+  feedSawReport = false;
+  lastStepEl = null; lastStepText = null; lastStepLabel = ''; lastStepCount = 0;
+}
+/* Drop KEY=value fragments, model ids and routing debris, token by token. */
+function scrubLine(s) {
+  const kept = [];
+  for (const t of String(s).split(/\s+/)) {
+    if (!t) continue;
+    if (t.includes('=')) continue;
+    if (/(?:mistral|gpt|llama|qwen|gemma|deepseek|phi|claude)/i.test(t) && /\d/.test(t)) continue;
+    if (t === '->') continue;
+    if (!/[A-Za-z0-9]/.test(t)) continue;
+    kept.push(t);
+  }
+  return kept.join(' ');
+}
+/* Translate one raw engine line (timestamp already stripped) into
+   {label, dim} for display, or null to hide it. */
+function humanStep(body) {
+  if (feedSawReport) return null;
+  const b = String(body).trim();
+  if (!b) return null;
+  if (b === '=== AGENT ===') { feedSawReport = true; return null; }
+  /* telemetry: never shown */
+  if (/^START\s+brain=/.test(b)) return null;
+  if (/^TASK:/.test(b)) return null;
+  if (/^END\s+transcript=/.test(b)) return null;
+  if (/Traceback|^\s*File\s+"|^\//.test(b)) return null;
+  /* known engine events, in plain words */
+  let m = b.match(/^STEP\s+\d+\s+TOOL\s+(\w+)\b/);
+  if (m) {
+    let label = TOOL_LABELS[m[1]];
+    if (!label) label = m[1].replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
+    if (/\bok=False\b/.test(b)) label += ' — that didn’t work';
+    return { label, dim: false };
+  }
+  if (/^STEP\s+\d+\s+FINAL\b/.test(b)) return { label: 'Writing the reply', dim: true };
+  if (/^STEP\s+\d+\s+BRAIN ERROR:/.test(b)) return { label: 'The brain hit a problem', dim: true };
+  if (/^ESCALATION:/.test(b)) return { label: 'Switching to the smarter brain', dim: false };
+  if (/^ESCALATION NOTED:/.test(b)) return { label: 'Staying on the local brain', dim: true };
+  if (/^STEP CAP reached/.test(b)) return { label: 'Reached the step limit', dim: true };
+  m = b.match(/^>>>\s*APPROVAL NEEDED:\s*(.*)$/);
+  if (m) {
+    const what = scrubLine(m[1]);
+    return { label: 'Waiting for your approval' + (what ? ' — ' + what : ''), dim: false };
+  }
+  /* anything else: show only a scrubbed plain sentence */
+  if (/\b(?:args|transcript|brain|model)=/.test(b)) return null;
+  if (/^\S*(Error|Exception):/.test(b)) return null;
+  const clean = scrubLine(b);
+  if (!clean || clean.length > 200 || clean.includes('=')) return null;
+  if ((clean.match(/[A-Za-z]+/g) || []).length < 2) return null;
+  return { label: clean, dim: false };
+}
+function appendLines(lines) {
+  const pinned = threadEl.scrollHeight - threadEl.scrollTop - threadEl.clientHeight < 80;
+  if (!feedStarted) { feedEl.innerHTML = ''; feedStarted = true; resetFeedState(); }
+  for (const raw of lines) {
+    const m = String(raw).match(/^(\d{2}:\d{2}:\d{2})\s+(.*)$/);
+    const step = humanStep(m ? m[2] : String(raw));
+    if (!step) continue;
+    /* collapse runs of the same step: "Reading a file ×4" */
+    if (lastStepEl && feedEl.lastChild === lastStepEl && step.label === lastStepLabel) {
+      lastStepCount += 1;
+      lastStepText.nodeValue = step.label + ' ×' + lastStepCount;
+      continue;
+    }
+    const div = document.createElement('div');
+    div.className = 'ln' + (step.dim ? ' dim' : '');
+    if (m) {
+      const ts = document.createElement('span');
+      ts.className = 'ts'; ts.textContent = m[1];
+      div.appendChild(ts);
+    }
+    const txt = document.createTextNode(step.label);
+    div.appendChild(txt);
+    feedEl.appendChild(div);
+    lastStepEl = div; lastStepText = txt; lastStepLabel = step.label; lastStepCount = 1;
+  }
+  if (pinned && view === 'live') threadEl.scrollTop = threadEl.scrollHeight;
+}
+function startPolling() {
+  if (polling) return;
+  polling = setInterval(async () => {
+    try {
+      const r = await (await fetch('/api/run/poll?since=' + since)).json();
+      if (r.lines.length) { appendLines(r.lines); since = r.next; }
+      if (!r.running && r.report !== null) {
+        clearInterval(polling); polling = null;
+        setStepsDone();
+        setReportInto(liveReportEl, r.report);
+        if (view === 'new') { view = 'live'; showPane('live'); }
+        refreshStatus();
+        await loadHistory();
+        // Highlight the run that just finished (newest entry).
+        const first = document.querySelector('#history .hist');
+        if (first && view === 'live') { activeStamp = first.dataset.stamp; applyActive(); }
+        if (activeStamp) loadChanges(activeStamp, $('liveChanges'));
+      }
+    } catch (e) {}
+  }, 1000);
+}
+
+/* ---------- approval card: the brakes ---------- */
+let acCurrentId = null;
+async function pollApprovals() {
+  try {
+    const r = await (await fetch('/api/approvals')).json();
+    const pending = r.pending || [];
+    const card = $('approvalCard');
+    if (!pending.length) {
+      card.hidden = true; acCurrentId = null; return;
+    }
+    const first = pending[0];
+    acCurrentId = first.id;
+    $('acSummary').textContent = first.summary;
+    $('acMore').textContent = pending.length > 1
+      ? (pending.length - 1) + ' more waiting after this one. Nothing happens until you answer — waiting too long counts as a no.'
+      : 'Nothing happens until you answer — waiting too long counts as a no.';
+    $('acApprove').disabled = false;
+    $('acDeny').disabled = false;
+    if (card.hidden) {
+      card.hidden = false;
+      if (view === 'live') card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  } catch (e) { /* server busy; next tick */ }
+}
+async function answerApproval(decision) {
+  if (!acCurrentId) return;
+  $('acApprove').disabled = true;
+  $('acDeny').disabled = true;
+  try {
+    await fetch('/api/approvals/answer', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: acCurrentId, decision })
+    });
+  } catch (e) {}
+  pollApprovals();
+}
+$('acApprove').onclick = () => answerApproval('approve');
+$('acDeny').onclick = () => answerApproval('deny');
+setInterval(pollApprovals, 1000);
+
+/* ---------- brain pill + popovers ---------- */
+function syncBrainPill() {
+  const checked = document.querySelector('input[name=brain]:checked');
+  if (!checked) return;
+  $('brainPillLabel').textContent =
+    checked.value.charAt(0).toUpperCase() + checked.value.slice(1);
+}
+function closePops(except) {
+  ['brainPop', 'brandMenu', 'idMenu'].forEach(id => {
+    if (id !== except) $(id).hidden = true;
+  });
+  if (except !== 'brainPop') $('brainPill').setAttribute('aria-expanded', 'false');
+  if (except !== 'brandMenu') $('brandBtn').setAttribute('aria-expanded', 'false');
+  if (except !== 'idMenu') $('idRow').setAttribute('aria-expanded', 'false');
+  if (except !== 'ctx') closeCtxMenu();
+}
+$('brainPill').onclick = e => {
+  e.stopPropagation();
+  const pop = $('brainPop');
+  const show = pop.hidden;
+  closePops();
+  pop.hidden = !show;
+  $('brainPill').setAttribute('aria-expanded', String(show));
+};
+$('brainPop').addEventListener('click', e => e.stopPropagation());
+document.querySelectorAll('input[name=brain]').forEach(r => {
+  r.addEventListener('change', () => { syncBrainPill(); closePops(); });
+});
+$('brandBtn').onclick = e => {
+  e.stopPropagation();
+  const menu = $('brandMenu');
+  const show = menu.hidden;
+  closePops();
+  menu.hidden = !show;
+  $('brandBtn').setAttribute('aria-expanded', String(show));
+};
+$('brandMenu').addEventListener('click', e => e.stopPropagation());
+$('idRow').onclick = e => {
+  e.stopPropagation();
+  const menu = $('idMenu');
+  const show = menu.hidden;
+  closePops();
+  menu.hidden = !show;
+  $('idRow').setAttribute('aria-expanded', String(show));
+};
+$('idMenu').addEventListener('click', e => e.stopPropagation());
+$('miAvatar').onclick = () => { closePops(); $('avatarFile').click(); };
+$('avatarFile').addEventListener('change', async e => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  if (f.size > 2500000) {
+    $('err').textContent = 'That picture is too large — about 2.5 MB at most.';
+    return;
+  }
+  try {
+    const r = await fetch('/api/avatar', {
+      method: 'POST',
+      headers: { 'Content-Type': f.type || 'application/octet-stream' },
+      body: f
+    });
+    const res = await r.json().catch(() => ({}));
+    if (res.ok) { avatarShown = null; updateAvatar(true); refreshStatus(); }
+    else $('err').textContent = res.error || 'That upload did not work.';
+  } catch (err2) { $('err').textContent = 'That upload did not work.'; }
+});
+document.addEventListener('click', () => closePops());
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closePops(); });
+syncBrainPill();
+
+/* ---------- pulse: watchers, standing tasks, briefing ----------
+   Pulse is Otto working between conversations: it watches websites
+   for changes and works a queue of standing tasks on its own. This
+   view is the window onto it — the briefing at the top is everything
+   that happened since the panel was last marked seen. */
+let pulseData = null;
+const pulseOpen = new Set();   // watcher ids with the excerpt expanded
+
+function updatePulseBadge(n) {
+  const b = $('pulseBadge');
+  if (!b) return;
+  b.hidden = !(n > 0);
+  b.textContent = n > 99 ? '99+' : String(n || '');
+  $('pulseBtn').classList.toggle('active', view === 'pulse');
+}
+function fmtWhen(s) { return s ? String(s).slice(0, 16) : 'never'; }
+function openPulse() {
+  view = 'pulse'; activeStamp = null; applyActive();
+  setTitle('Pulse');
+  showPane('pulse');
+  updatePulseBadge(pulseData ? pulseData.briefing.count : 0);
+  loadPulse();
+}
+async function loadPulse() {
+  try {
+    pulseData = await (await fetch('/api/pulse')).json();
+    renderPulse();
+  } catch (e) {}
+}
+function renderPulse() {
+  if (!pulseData) return;
+  updatePulseBadge(pulseData.briefing.count);
+  renderPulseBriefing();
+  renderPulseWatchers();
+  renderPulseTasks();
+}
+function renderPulseBriefing() {
+  const bb = $('pulseBriefing');
+  bb.innerHTML = '';
+  const n = pulseData.briefing.count;
+  $('pulseBriefCount').textContent = n
+    ? n + (n === 1 ? ' thing' : ' things') + ' to see' : '';
+  $('pulseSeenBtn').style.display = n ? '' : 'none';
+  if (!pulseData.briefing.items.length) {
+    const e = document.createElement('div');
+    e.className = 'chg-note';
+    e.textContent = 'Nothing new — no watched site has changed or gone down, and no standing task is waiting on you.';
+    bb.appendChild(e);
+    return;
+  }
+  pulseData.briefing.items.forEach(it => {
+    const d = document.createElement('div');
+    d.className = 'pl-brief-item';
+    const dot = document.createElement('span');
+    dot.className = 'pl-dot ' + (it.status === 'down' || it.status === 'failed'
+      ? 'down' : it.status === 'needs-approval' ? 'changed' : 'up');
+    const tx = document.createElement('span');
+    const b = document.createElement('strong');
+    b.textContent = it.label || '';
+    tx.append(b, document.createTextNode(' — ' + (it.text || '')));
+    const when = document.createElement('span');
+    when.className = 'pl-meta'; when.textContent = fmtWhen(it.at);
+    d.append(dot, tx, when);
+    bb.appendChild(d);
+  });
+}
+function renderPulseWatchers() {
+  const box = $('pulseWatchers');
+  box.innerHTML = '';
+  $('pulseWatchNote').textContent = pulseData.quiet_hours
+    ? 'quiet hours in Bangui (' + pulseData.bangui_time + ') — sites are still checked, news waits for the morning'
+    : '';
+  if (!pulseData.watchers.length) {
+    const e = document.createElement('div');
+    e.className = 'chg-note';
+    e.textContent = 'No sites watched yet — add one below.';
+    box.appendChild(e);
+    return;
+  }
+  pulseData.watchers.forEach(w => {
+    const card = document.createElement('div');
+    card.className = 'pl-card';
+    const row = document.createElement('div');
+    row.className = 'pl-row' + (w.last_excerpt ? ' clickable' : '');
+    const dot = document.createElement('span');
+    dot.className = 'pl-dot ' + (w.last_status === 'down' ? 'down'
+      : (w.unseen && w.last_event === 'Page changed') ? 'changed'
+      : w.last_status === 'up' ? 'up' : '');
+    const nm = document.createElement('span');
+    nm.className = 'pl-name'; nm.textContent = w.label; nm.title = w.url;
+    const meta = document.createElement('span');
+    meta.className = 'pl-meta';
+    meta.textContent = w.last_status === 'down'
+      ? 'down · ' + (w.last_error || 'no answer') + ' · checked ' + fmtWhen(w.last_checked)
+      : 'checked ' + fmtWhen(w.last_checked) + ' · every ' + w.interval_min + ' min' +
+        (w.last_changed ? ' · changed ' + fmtWhen(w.last_changed) : '');
+    const rm = document.createElement('button');
+    rm.className = 'chg-btn'; rm.textContent = 'Remove';
+    rm.onclick = async e => {
+      e.stopPropagation();
+      if (!confirm('Stop watching ' + w.label + '?')) return;
+      const res = await apiPost('/api/pulse/watchers/remove', { id: w.id });
+      if (res.ok) loadPulse();
+      else $('err').textContent = res.error || 'That did not work.';
+    };
+    row.append(dot, nm, meta, rm);
+    card.appendChild(row);
+    if (w.last_excerpt) {
+      const det = document.createElement('div');
+      det.className = 'pl-detail';
+      det.hidden = !pulseOpen.has(w.id);
+      const head = document.createElement('div');
+      head.textContent = 'Last change ' + fmtWhen(w.last_changed) + ' — what moved:';
+      const pre = document.createElement('pre');
+      w.last_excerpt.split('\n').forEach(ln => {
+        const d = document.createElement('div');
+        d.className = 'dl' + (ln.startsWith('+') && !ln.startsWith('+++') ? ' add'
+          : ln.startsWith('-') && !ln.startsWith('---') ? ' del' : '');
+        d.textContent = ln === '' ? ' ' : ln;
+        pre.appendChild(d);
+      });
+      det.append(head, pre);
+      card.appendChild(det);
+      row.onclick = () => {
+        det.hidden = !det.hidden;
+        if (det.hidden) pulseOpen.delete(w.id); else pulseOpen.add(w.id);
+      };
+    }
+    box.appendChild(card);
+  });
+}
+function renderPulseTasks() {
+  const box = $('pulseTasks');
+  box.innerHTML = '';
+  $('pulseTaskNote').textContent = pulseData.quiet_hours
+    ? 'quiet hours (' + pulseData.bangui_time + ' Bangui) — queued tasks wait until 09:00 unless marked anytime'
+    : '';
+  if (!pulseData.tasks.length) {
+    const e = document.createElement('div');
+    e.className = 'chg-note';
+    e.textContent = 'No standing tasks yet — add one below and Otto will get to it on its own.';
+    box.appendChild(e);
+    return;
+  }
+  pulseData.tasks.forEach(t => {
+    const card = document.createElement('div');
+    card.className = 'pl-card';
+    const row = document.createElement('div');
+    row.className = 'pl-row';
+    const chip = document.createElement('span');
+    chip.className = 'pl-status ' + t.status;
+    chip.textContent = t.status.replace('-', ' ');
+    const nm = document.createElement('span');
+    nm.className = 'pl-name'; nm.textContent = t.title;
+    nm.title = t.instruction || '';
+    const meta = document.createElement('span');
+    meta.className = 'pl-meta';
+    meta.textContent = (t.status === 'queued' ? 'added ' : 'updated ') + fmtWhen(t.updated) +
+      (t.anytime ? ' · anytime' : '');
+    row.append(chip, nm, meta);
+    if (t.status === 'queued') {
+      const b = document.createElement('button');
+      b.className = 'chg-btn'; b.textContent = 'Cancel';
+      b.onclick = async () => {
+        const res = await apiPost('/api/pulse/tasks/cancel', { id: t.id });
+        if (res.ok) loadPulse();
+        else $('err').textContent = res.error || 'That did not work.';
+      };
+      row.appendChild(b);
+    }
+    if (t.status !== 'running') {
+      const b = document.createElement('button');
+      b.className = 'chg-btn'; b.textContent = 'Delete';
+      b.onclick = async () => {
+        if (!confirm('Delete this standing task?\n\n' + t.title)) return;
+        const res = await apiPost('/api/pulse/tasks/remove', { id: t.id });
+        if (res.ok) loadPulse();
+        else $('err').textContent = res.error || 'That did not work.';
+      };
+      row.appendChild(b);
+    }
+    card.appendChild(row);
+    const det = document.createElement('div');
+    det.className = 'pl-detail';
+    det.textContent = t.instruction || '';
+    if (t.note) {
+      const n = document.createElement('div');
+      n.style.marginTop = '5px';
+      const strong = document.createElement('strong');
+      strong.textContent = t.status === 'needs-approval' ? 'Held for your approval: ' : 'Note: ';
+      n.append(strong, document.createTextNode(t.note));
+      det.appendChild(n);
+    }
+    if (t.run_stamp) {
+      const n = document.createElement('div');
+      n.style.marginTop = '5px';
+      n.textContent = 'Run ' + t.run_stamp + ' — open it from the task history to read the report.';
+      det.appendChild(n);
+    }
+    card.appendChild(det);
+    box.appendChild(card);
+  });
+}
+$('pulseBtn').onclick = openPulse;
+$('pulseSeenBtn').onclick = async () => {
+  await apiPost('/api/pulse/seen', {});
+  loadPulse();
+};
+$('wAdd').onclick = async () => {
+  const url = $('wUrl').value.trim();
+  if (!url) { $('err').textContent = 'Give the site address first.'; return; }
+  const iv = parseInt($('wInterval').value, 10);
+  const res = await apiPost('/api/pulse/watchers', {
+    url, label: $('wLabel').value.trim(),
+    interval_min: isNaN(iv) ? 60 : iv
+  });
+  if (!res.ok) { $('err').textContent = res.error || 'That watcher was not added.'; return; }
+  $('wUrl').value = ''; $('wLabel').value = ''; $('wInterval').value = '';
+  loadPulse();
+};
+$('tAdd').onclick = async () => {
+  const instruction = $('tInstruction').value.trim();
+  if (!instruction) { $('err').textContent = 'Write what Otto should do first.'; return; }
+  const res = await apiPost('/api/pulse/tasks', {
+    title: $('tTitle').value.trim(), instruction,
+    anytime: $('tAnytime').checked
+  });
+  if (!res.ok) { $('err').textContent = res.error || 'That task was not added.'; return; }
+  $('tTitle').value = ''; $('tInstruction').value = ''; $('tAnytime').checked = false;
+  loadPulse();
+};
+setInterval(() => { if (view === 'pulse') loadPulse(); }, 20000);
+
+/* ---------- actions ---------- */
+function enterLiveView(taskText) {
+  view = 'live'; activeStamp = null; applyActive();
+  $('liveTask').textContent = taskText;
+  setTitle(taskText.replace(/\n/g, ' ').slice(0, 140));
+  setStepsRunning();
+  showPane('live');
+}
+let sending = false;   // a send is in flight: further submits are no-ops
+async function runTask() {
+  if (sending) return;
+  const box = $('task');
+  const task = box.value.trim();
+  const err = $('err');
+  if (!task) {
+    /* Empty submit: a hint when idle, a silent no-op while a run is live
+       (so a second Enter after sending can never double-send). */
+    if (!$('run').disabled) err.textContent = 'Write a task first.';
+    return;
+  }
+  const brain = document.querySelector('input[name=brain]:checked').value;
+  err.textContent = '';
+  sending = true;
+  /* Capture, clear, refocus — immediately. The thread renders from the
+     captured text; nothing about this send reads the box again. */
+  box.value = '';
+  box.focus();
+  since = 0; feedStarted = false;
+  $('liveChanges').innerHTML = '';
+  feedEl.innerHTML = '<div class="ln dim">Starting…</div>';
+  /* The steps header is the one working indicator: the reply area stays
+     empty until the finished report renders into it. */
+  liveReportEl.innerHTML = '';
+  const fail = msg => {
+    /* The send itself failed: give the draft back so it isn't lost
+       (unless the user has already typed something new). */
+    err.textContent = msg;
+    if (!box.value.trim()) box.value = task;
+    box.focus();
+    sending = false;
+  };
+  let res;
+  try {
+    res = await (await fetch('/api/run', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ task, brain })
+    })).json();
+  } catch (e) { fail('could not reach the server'); return; }
+  if (!res.ok) { fail(res.error || 'could not start'); return; }
+  liveShownFor = res.info ? res.info.started : null;
+  runStartedAt = (res.info && parseStarted(res.info.started)) || Date.now();
+  sending = false;
+  enterLiveView(task);
+  startPolling(); refreshStatus();
+}
+$('run').onclick = runTask;
+$('stop').onclick = async () => { await fetch('/api/run/stop', { method: 'POST' }); };
+function newTaskView() {
+  view = 'new'; activeStamp = null; applyActive();
+  $('err').textContent = '';
+  $('histChanges').innerHTML = '';
+  $('liveChanges').innerHTML = '';
+  $('task').value = '';
+  setTitle('New task');
+  showPane('empty');
+  $('task').focus();
+}
+$('newTask').onclick = newTaskView;
+$('bmNew').onclick = () => { closePops(); newTaskView(); };
+$('sideToggle').onclick = () => {
+  document.querySelector('.app').classList.toggle('side-hidden');
+};
+$('task').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (!$('run').disabled) runTask(); }
+});
+
+refreshStatus(); refreshSidebar();
+setInterval(refreshStatus, 5000);
+$('task').focus();
+</script>
+</body>
+</html>

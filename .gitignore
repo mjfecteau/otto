@@ -1,0 +1,21 @@
+# Secrets and machine-local state — never commit these.
+.openai-key
+auth.json
+.env
+*.env
+config.json
+
+# Runtime state
+logs/
+approvals/
+memory/
+tasks/
+projects.json
+pulse.json
+avatar.*
+*.pid
+downloads/
+
+# Python
+__pycache__/
+*.pyc

@@ -1,0 +1,110 @@
+# Otto — engine
+
+A small personal agent: one harness, two brains. It lives on your own
+machine, works with real files and programs, and asks before anything
+irreversible. Pure Python standard library — no dependencies to install.
+
+- **Local brain** — a model running on the machine in
+  [Ollama](https://ollama.com) (Mistral Small 3.2 24B by default). Free,
+  private, works offline. Used for routine and private work.
+- **Frontier brain** — a rented model behind an OpenAI-compatible API.
+  Sharper, costs money per use. Used for hard tasks, and as the
+  escalation target when the local brain struggles.
+
+A small router picks the brain per run. Two escalation paths: if the
+local brain fails the same step twice, the run climbs to the frontier
+brain; and in Auto mode, if the local brain doesn't answer within
+`auto_local_timeout_s` (default 20 s — a busy GPU can make it crawl),
+the run climbs on its own. Explicit brain choices are always respected:
+force Local and it stays local.
+
+## Files
+
+| File | What it is |
+|---|---|
+| `agent.py` | The loop: task → brain → tool calls → results → repeat (max 25 steps) |
+| `brains.py` | The two brain clients (local via Ollama; frontier via the Responses API) |
+| `tools.py` | `run_shell`, `read_file`, `write_file`, `list_dir`, plus `delete_file`, `open_app`, `send_message` and the safety denylist |
+| `approvals.py` | The approval gate between agent and GUI, with an audit trail |
+| `changes.py` | Per-run capture of file-tool changes, powering the review/revert screen |
+| `pulse.py` | Pulse: website watchers + a standing-task queue worked in the background |
+| `server.py` + `index.html` | The web GUI (Codex-style: sidebar, threads, composer) |
+| `ollama_bridge.py` | Optional: exposes one machine's Ollama to your other machines over Tailscale |
+| `config.example.json` | Template — copy to `config.json` and make it yours |
+| `start_gui.sh` / `stop_gui.sh` | Start/stop the GUI (pid file `gui.pid`) |
+| `start_pulse.sh` / `stop_pulse.sh` | Start/stop Pulse |
+
+Runtime state (never committed): `config.json`, `auth.json`, `logs/`,
+`approvals/`, `memory/`, `projects.json`, `pulse.json`.
+
+## Setup
+
+```sh
+cp config.example.json config.json   # then edit: machine label, models
+./start_gui.sh                       # GUI on http://127.0.0.1:8765
+```
+
+First open takes you to a one-time setup page to choose the GUI
+password. The password is stored only as a salted scrypt hash in
+`auth.json` (mode 0600); sessions are random server-side tokens in an
+HttpOnly cookie; failed sign-ins are throttled. The setup page is
+served only on the private path (localhost / your own tailnet hosts).
+
+To reach the GUI from your other devices, set `PA_HOST` to the
+machine's Tailscale IP before starting — and treat that network as
+part of the lock: anyone on it still needs the password.
+
+## Running a task
+
+```sh
+python3 agent.py "check the GPU and tell me what's running"
+python3 agent.py --tag hard "..."        # ask for the frontier brain
+python3 agent.py --brain local "..."     # force a brain
+python3 agent.py --stdin                 # task on stdin (used by Pulse)
+```
+
+Tags: `routine` and `private` always go local. `hard` goes frontier
+when a key is present, otherwise local with a note in the log.
+
+## The frontier brain
+
+1. Create an API key with a provider, and **set a spending cap** on
+   the account before first use.
+2. Point `config.json`'s frontier section at it (`base_url`, `model`,
+   `model_hard`).
+3. Give Otto the key through the environment (`OPENAI_API_KEY`) or a
+   local key file named by `api_key_file` (`.openai-key`, mode 600).
+
+**Never write a key into `config.json` or commit one.** With a key
+present, the frontier brain enables itself; `--tag hard`, the
+failure escalation, and the Auto patience climb start using it.
+
+## Safety rules
+
+A hard denylist in `tools.py` refuses — and logs — the truly
+destructive patterns: `rm` aimed at `/` or the home directory itself,
+`mkfs`, `dd` onto a device, disk wiping, `shutdown`/`reboot`/`halt`.
+The denylist is absolute: the check runs before the approval gate, so
+no approval can override it.
+
+On top of that, **approval brakes**: consequential actions —
+`send_message` on any channel, `delete_file`, and shell commands that
+delete — pause the run. The GUI shows a plain card saying exactly what
+will happen, with Approve / Deny; no answer within
+`approval_timeout_secs` (default 180) counts as a no. Every request
+and its outcome lands in the run log and the approvals audit.
+
+Message channels are honest per platform: on a Mac, Mail and Messages
+via AppleScript; on Windows, Outlook via COM when Outlook is installed
+(and "not available on this machine" when it isn't).
+
+## Pulse
+
+`pulse.py` is Otto's background life: **watchers** that check websites
+on an interval and report changes, and a **standing-task queue** worked
+one at a time through the normal agent loop (frontier brain when a key
+exists). Background runs can never approve anything: if a Pulse task
+reaches for a send or a delete, the gate answers *deny* automatically,
+the action is audited as blocked, and the task is flagged
+needs-approval for the owner. Quiet hours apply to tasks; watchers
+check silently overnight.

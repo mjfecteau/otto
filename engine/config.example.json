@@ -1,0 +1,33 @@
+{
+ "agent_name": "Otto",
+ "approval_timeout_secs": 180,
+ "auto_local_timeout_s": 20,
+ "brains": {
+  "frontier": {
+   "_note": "Key comes from the OPENAI_API_KEY environment variable, or from the key file below (.openai-key in this folder, mode 600). Never put a key in this file. The default model (Sol) handles everyday frontier work; hard tasks use model_hard (Astra). The frontier brain speaks the Responses API (api_style) because the GPT-6.2 models refuse function tools with reasoning on /v1/chat/completions.",
+   "api_key_env": "OPENAI_API_KEY",
+   "api_key_file": ".openai-key",
+   "api_style": "responses",
+   "base_url": "https://api.openai.com/v1",
+   "model": "gpt-6.2-sol",
+   "model_hard": "gpt-6.2-astra",
+   "reasoning_effort": "medium",
+   "timeout_secs": 180
+  },
+  "local": {
+   "_note": "Ollama on this box. Default model: Mistral Small 3.2 24B (installed, native tool calling). Lighter installed alternative: a smaller local test model of your choice",
+   "api_key": "ollama",
+   "base_url": "http://localhost:11434/v1",
+   "max_tokens": 4096,
+   "model": "mistral-small3.2:24b-instruct-2506-q4_K_M",
+   "timeout_secs": 600
+  }
+ },
+ "machine_label": "This machine",
+ "max_steps": 25,
+ "routing": {
+  "_note": "Tags: routine/private -> local. hard -> frontier if enabled, else local with a note. --brain forces a brain.",
+  "default": "local"
+ },
+ "workspace": "~/personal-agent"
+}
