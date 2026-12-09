@@ -29,6 +29,8 @@ import os
 import threading
 from datetime import datetime
 
+from file_io import atomic_write_text
+
 ROOT = os.path.dirname(os.path.abspath(__file__))
 HOME = os.path.realpath(os.path.expanduser("~"))
 MAX_SNAPSHOT = 1_000_000          # bytes; bigger files are not snapshotted
@@ -55,7 +57,7 @@ def load_records(stamp):
     if not valid_stamp(stamp):
         return []
     try:
-        with open(changes_path(stamp)) as f:
+        with open(changes_path(stamp), encoding="utf-8") as f:
             data = json.load(f)
         recs = data.get("changes")
         return recs if isinstance(recs, list) else []
@@ -66,10 +68,7 @@ def load_records(stamp):
 def _save_records(stamp, records):
     path = changes_path(stamp)
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    tmp = path + ".tmp"
-    with open(tmp, "w") as f:
-        json.dump({"stamp": stamp, "changes": records}, f)
-    os.replace(tmp, path)  # atomic: readers never see a half-written file
+    atomic_write_text(path, json.dumps({"stamp": stamp, "changes": records}))
 
 
 # ------------------------------------------------------------- capture --
@@ -228,7 +227,7 @@ def _within_home(path):
 
 def _apply_revert(rec):
     """Restore one record's before-state. Returns (ok, error)."""
-    path = rec["path"]
+    path = os.path.realpath(rec["path"])
     if not _within_home(path):
         return False, "refused: path is outside the home directory"
     before = rec.get("before") or {}
@@ -249,10 +248,9 @@ def _apply_revert(rec):
         parent = os.path.dirname(path)
         if parent:
             os.makedirs(parent, exist_ok=True)
-        with open(path, "w", encoding="utf-8", newline="") as f:
-            f.write(text)
+        atomic_write_text(path, text)
         return True, None
-    except OSError as e:
+    except (OSError, UnicodeError) as e:
         return False, str(e)
 
 

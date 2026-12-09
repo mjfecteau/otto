@@ -37,7 +37,7 @@ def load_api_key(cfg):
         path = rel if os.path.isabs(rel) else os.path.join(
             os.path.dirname(os.path.abspath(__file__)), rel)
         try:
-            with open(path) as f:
+            with open(path, encoding="utf-8") as f:
                 return f.read().strip()
         except OSError:
             return ""

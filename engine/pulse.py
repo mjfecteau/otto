@@ -49,6 +49,7 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from file_io import atomic_write_text
 import approvals
 import brains
 
@@ -119,7 +120,7 @@ def slog(line):
 # ---------------------------------------------------------------- store --
 
 def _lock_acquire():
-    f = open(LOCK_FILE, "a+")
+    f = open(LOCK_FILE, "a+", encoding="utf-8")
     if os.name == "nt":
         import msvcrt
         msvcrt.locking(f.fileno(), msvcrt.LK_LOCK, 1)
@@ -170,7 +171,7 @@ def _new_watcher(url, label, interval_min):
 
 def load_store():
     try:
-        with open(STORE_FILE) as f:
+        with open(STORE_FILE, encoding="utf-8") as f:
             store = json.load(f)
         if not isinstance(store, dict):
             raise ValueError("bad store")
@@ -184,10 +185,7 @@ def load_store():
 
 
 def _save_store(store):
-    tmp = STORE_FILE + ".tmp"
-    with open(tmp, "w") as f:
-        json.dump(store, f, indent=1)
-    os.replace(tmp, STORE_FILE)
+    atomic_write_text(STORE_FILE, json.dumps(store, indent=1))
 
 
 def ensure_store():
@@ -537,7 +535,7 @@ def frontier_configured():
     if os.environ.get("OPENAI_API_KEY"):
         return True
     try:
-        with open(os.path.join(ROOT, "config.json")) as f:
+        with open(os.path.join(ROOT, "config.json"), encoding="utf-8") as f:
             fcfg = json.load(f).get("brains", {}).get("frontier", {})
         return bool(brains.load_api_key(fcfg))
     except Exception:
@@ -560,7 +558,7 @@ def _discover_stamp(before, instruction, proc, timeout=25):
         for name in _run_log_names() - before:
             stamp = name[len("run-"):-len(".log")]
             try:
-                with open(os.path.join(LOG_DIR, name)) as f:
+                with open(os.path.join(LOG_DIR, name), encoding="utf-8") as f:
                     head = f.read(4000)
             except OSError:
                 continue
@@ -581,7 +579,7 @@ def _blocked_from_log(stamp):
         return []
     path = os.path.join(LOG_DIR, "run-%s.log" % stamp)
     try:
-        with open(path) as f:
+        with open(path, encoding="utf-8") as f:
             lines = f.read().splitlines()
     except OSError:
         return []
@@ -612,14 +610,14 @@ def run_task(task):
     if frontier_configured():
         cmd += ["--brain", "frontier"]
     cmd.append(task["instruction"])
-    env = dict(os.environ, PYTHONUNBUFFERED="1")
+    env = dict(os.environ, PYTHONUNBUFFERED="1", PYTHONIOENCODING="utf-8")
     os.makedirs(LOG_DIR, exist_ok=True)
     before = _run_log_names()
     seen_reqs = {r["id"] for r in approvals.list_pending()}
     log_path = os.path.join(LOG_DIR, "pulse-task-%s.log" % tid)
     stamp = None
     timed_out = False
-    with open(log_path, "a") as logf:
+    with open(log_path, "a", encoding="utf-8") as logf:
         proc = subprocess.Popen(cmd, cwd=ROOT, env=env,
                                 stdin=subprocess.DEVNULL,
                                 stdout=logf, stderr=subprocess.STDOUT)
@@ -699,8 +697,7 @@ def scheduler_loop():
                 t["updated"] = _stamp_now()
                 t["unseen"] = True
     update_store(fn)
-    with open(PID_FILE, "w") as f:
-        f.write(str(os.getpid()))
+    atomic_write_text(PID_FILE, str(os.getpid()))
     slog("pulse scheduler up (pid %d); quiet hours 21:30-09:00 "
          "Africa/Bangui" % os.getpid())
     try:

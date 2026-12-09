@@ -24,6 +24,7 @@ import re
 import subprocess
 import sys
 
+from file_io import atomic_write_text
 import changes
 
 HOME = os.path.realpath(os.path.expanduser("~"))
@@ -234,8 +235,9 @@ def run_shell(command, timeout=120):
 
 def read_file(path):
     try:
-        with open(os.path.expanduser(path), "r", errors="replace") as f:
-            return {"ok": True, "content": f.read()[:20000]}
+        with open(os.path.expanduser(path), "r", encoding="utf-8",
+                  errors="replace", newline="") as f:
+            return {"ok": True, "content": f.read(20000)}
     except Exception as e:
         return {"ok": False, "error": str(e)}
 
@@ -251,9 +253,8 @@ def write_file(path, content):
         }
     try:
         os.makedirs(os.path.dirname(full), exist_ok=True)
-        with open(full, "w") as f:
-            f.write(content)
-        return {"ok": True, "path": full, "bytes": len(content)}
+        byte_count = atomic_write_text(full, content)
+        return {"ok": True, "path": full, "bytes": byte_count}
     except Exception as e:
         return {"ok": False, "error": str(e)}
 
