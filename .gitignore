@@ -19,3 +19,30 @@ downloads/
 # Python
 __pycache__/
 *.pyc
+
+# Private application state and local build/test environments
+.venv/
+node_modules/
+.mcp-runtime/
+attachments/
+uploads/
+artifacts/
+browser-shots/
+screen-captures/
+training-jobs/
+rag-indexes/
+.repoindex/
+.repoindex*
+.chat-trash.json
+.mcp-tool-cache.json
+forge/registry.json
+forge/workshop/
+location.json
+location-context.json
+*.local.json
+bin/window-info
+/dist/
+/build/
+/desktop/macos/.swift-cache/
+/engine/forge/workshop/
+/engine/forge/registry.json

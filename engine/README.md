@@ -2,11 +2,9 @@
 
 A small personal agent: one harness, two brains. It lives on your own
 machine, works with real files and programs, and asks before anything
-irreversible. Pure Python standard library — no dependencies to install.
+irreversible. The core uses Python’s standard library; optional document and browser workflows require the dependencies listed in the root README.
 
-- **Local brain** — a model running on the machine in
-  [Ollama](https://ollama.com) (Mistral Small 3.2 24B by default). Free,
-  private, works offline. Used for routine and private work.
+- **Local brain** — the configured Ollama endpoint and optional fallback. It can be on-device, another computer, or a rented host behind a tunnel. Settings reports the configured location and data boundary; loopback alone does not establish offline or private processing.
 - **Frontier brain** — a rented model behind an OpenAI-compatible API.
   Sharper, costs money per use. Used for hard tasks, and as the
   escalation target when the local brain struggles.
@@ -108,3 +106,45 @@ reaches for a send or a delete, the gate answers *deny* automatically,
 the action is audited as blocked, and the task is flagged
 needs-approval for the owner. Quiet hours apply to tasks; watchers
 check silently overnight.
+
+## File I/O and tests
+
+Text files use UTF-8 explicitly. `read_file` keeps the supplied line endings
+(and retains its replacement-character behavior for invalid UTF-8).
+`write_file` encodes before writing, stages the bytes in a unique temporary
+file beside the destination, flushes and fsyncs it, closes it, then commits
+with `os.replace`. LF, CRLF, CR and mixed endings are written exactly as
+supplied, on every platform. The reported byte count is the UTF-8 byte count.
+
+Restoration uses the same helper, so a failed restore preserves the current
+file. Snapshots remain strict UTF-8, text-only and capped at 1 MB; their
+original line endings survive capture and restore. Transcripts, change and
+approval records, authentication, projects, Pulse state and avatars also use
+atomic replacement. Append-only logs remain append-only and use UTF-8;
+agent subprocess output is explicitly UTF-8.
+
+Existing permission bits are preserved; auth records explicitly retain mode
+0600. New files use private temporary-file permissions (0600 on POSIX).
+Home-directory confinement, symlink resolution, the denylist and approval
+gates still apply. Atomic replacement changes the inode: hard links, file
+ownership, ACLs and extended attributes are not guaranteed to carry over.
+This is single-file atomicity, not a transaction across files or protection
+against concurrent edits. A process kill can leave a temporary file; handled
+write/flush/replace failures clean it up. Power-loss durability of the
+renamed directory entry depends on the filesystem; the directory is not
+fsynced.
+
+Run the complete stdlib regression suite from the repository root:
+
+```sh
+python -W error::ResourceWarning -m unittest discover -s tests -v
+```
+
+Tests isolate all runtime state in temporary directories, inject write and
+replacement failures, and exercise Unicode, exact line endings, restoration,
+permissions and security boundaries. CI runs on Windows, macOS and Linux
+with Python 3.10 and 3.13 and UTF-8 mode disabled to cover locale defaults.
+
+## December 2026 integration update
+
+The root README supersedes earlier edition, dependency and privacy claims above. Optional document generation uses installed python-docx/python-pptx/ReportLab/pypdf/pdf2image plus LibreOffice and Poppler; it no longer depends on a private Codex runtime. Engine and root file-I/O tests are separate suites. Loopback can be a forwarded rented inference endpoint, so configure an explicit location and data boundary. Voice is opt-in push-to-talk through the server relay; see the root README for limits. Source publication does not deploy this candidate to an existing installation or establish model training results.
