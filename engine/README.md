@@ -2,11 +2,9 @@
 
 A small personal agent: one harness, two brains. It lives on your own
 machine, works with real files and programs, and asks before anything
-irreversible. Pure Python standard library — no dependencies to install.
+irreversible. The core uses Python’s standard library; optional document and browser workflows require the dependencies listed in the root README.
 
-- **Local brain** — a model running on the machine in
-  [Ollama](https://ollama.com) (Mistral Small 3.2 24B by default). Free,
-  private, works offline. Used for routine and private work.
+- **Local brain** — the configured Ollama endpoint and optional fallback. It can be on-device, another computer, or a rented host behind a tunnel. Settings reports the configured location and data boundary; loopback alone does not establish offline or private processing.
 - **Frontier brain** — a rented model behind an OpenAI-compatible API.
   Sharper, costs money per use. Used for hard tasks, and as the
   escalation target when the local brain struggles.
@@ -146,3 +144,7 @@ Tests isolate all runtime state in temporary directories, inject write and
 replacement failures, and exercise Unicode, exact line endings, restoration,
 permissions and security boundaries. CI runs on Windows, macOS and Linux
 with Python 3.10 and 3.13 and UTF-8 mode disabled to cover locale defaults.
+
+## December 2026 integration update
+
+The root README supersedes earlier edition, dependency and privacy claims above. Optional document generation uses installed python-docx/python-pptx/ReportLab/pypdf/pdf2image plus LibreOffice and Poppler; it no longer depends on a private Codex runtime. Engine and root file-I/O tests are separate suites. Loopback can be a forwarded rented inference endpoint, so configure an explicit location and data boundary. Voice is opt-in push-to-talk through the server relay; see the root README for limits. Source publication does not deploy this candidate to an existing installation or establish model training results.

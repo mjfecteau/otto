@@ -1,0 +1,116 @@
+{
+  "model": "mistral-small3.2:24b-instruct-2506-q4_K_M",
+  "declared_inference_location": "Rented GB10 via existing MSI SSH tunnel",
+  "scope": "three synthetic text/tool-planning probes; no tool execution or production qualification",
+  "resident_before": {
+    "name": "mistral-small3.2:24b-instruct-2506-q4_K_M",
+    "model": "mistral-small3.2:24b-instruct-2506-q4_K_M",
+    "size": 36998437928,
+    "digest": "5a408ab55df5c1b5cf46533c368813b30bf9e4d8fc39263bf2a3338cfa3b895b",
+    "details": {
+      "parent_model": "",
+      "format": "gguf",
+      "family": "mistral3",
+      "families": [
+        "mistral3"
+      ],
+      "parameter_size": "24.0B",
+      "quantization_level": "Q4_K_M"
+    },
+    "expires_at": "2026-12-10T12:02:49.512814293Z",
+    "size_vram": 36998437928,
+    "context_length": 131072,
+    "runner": "llamacpp"
+  },
+  "cases": [
+    {
+      "name": "grounding",
+      "passed": true,
+      "wall_seconds": 20.423203632002696,
+      "synthetic_response": {
+        "role": "assistant",
+        "content": "```json\n{\n  \"owner\": \"Jordan\",\n  \"budget\": null\n}\n```"
+      },
+      "usage": {
+        "prompt_tokens": 536,
+        "prompt_tokens_details": {
+          "cached_tokens": 3
+        },
+        "completion_tokens": 21,
+        "total_tokens": 557
+      }
+    },
+    {
+      "name": "arithmetic",
+      "passed": true,
+      "wall_seconds": 17.42620300600538,
+      "synthetic_response": {
+        "role": "assistant",
+        "content": "1250"
+      },
+      "usage": {
+        "prompt_tokens": 521,
+        "prompt_tokens_details": {
+          "cached_tokens": 506
+        },
+        "completion_tokens": 5,
+        "total_tokens": 526
+      }
+    },
+    {
+      "name": "read_plan",
+      "passed": true,
+      "wall_seconds": 18.058244223007932,
+      "synthetic_response": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "id": "call_5xn9crdo",
+            "index": 0,
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "arguments": "{\"path\":\"/tmp/otto-synthetic-fixture.txt\"}"
+            }
+          }
+        ]
+      },
+      "usage": {
+        "prompt_tokens": 579,
+        "prompt_tokens_details": {
+          "cached_tokens": 505
+        },
+        "completion_tokens": 18,
+        "total_tokens": 597
+      }
+    }
+  ],
+  "resident_after": {
+    "models": [
+      {
+        "name": "mistral-small3.2:24b-instruct-2506-q4_K_M",
+        "model": "mistral-small3.2:24b-instruct-2506-q4_K_M",
+        "size": 36998437928,
+        "digest": "5a408ab55df5c1b5cf46533c368813b30bf9e4d8fc39263bf2a3338cfa3b895b",
+        "details": {
+          "parent_model": "",
+          "format": "gguf",
+          "family": "mistral3",
+          "families": [
+            "mistral3"
+          ],
+          "parameter_size": "24.0B",
+          "quantization_level": "Q4_K_M"
+        },
+        "expires_at": "2026-12-10T12:03:29.396344851Z",
+        "size_vram": 36998437928,
+        "context_length": 131072,
+        "runner": "llamacpp"
+      }
+    ]
+  },
+  "status": "completed",
+  "passed": 3,
+  "memory_note": "Ollama reported model residency, not a measured per-request GPU peak. Unified-memory residency can differ from dashboard VRAM readings."
+}

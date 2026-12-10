@@ -1,70 +1,49 @@
-# Otto — Your computer, handled.
+# Otto
 
-Otto is a personal AI agent that lives on your own Mac, Windows PC and phone, and does real work — files, code, messages and research — asking before anything irreversible.
+Otto is a personal agent with a shared Python engine and browser interface. It can work on files, retrieve selected project context, read attachments and produce verified PDF, Word and PowerPoint downloads. Developed by [914 Labs](https://914labs.dev/).
 
-Otto is not a chatbot window onto someone else's server. It is an agent that
-lives where you live: on your own machines, under your account, with its work
-written in a log you can read. It thinks with a local model for routine work
-(free, private, offline-capable) and rents a frontier model by API for the
-hard tasks — you pay for the thinking you actually use, and no one else's
-subscription seat.
+The engine runs on your work machine. Its configured Ollama endpoint can be on-device, another computer or a rented host behind a tunnel. **Local is a routing choice, not proof of on-device or offline processing.** Settings reports the configured inference location and data boundary. Declare both in your private configuration. Frontier is an optional paid API route; explicit Local tasks do not escalate to Frontier.
 
-## The editions
+## Start
 
-One codebase, four homes:
+Use Python >=3.10. The core engine uses the standard library. Document generation needs the packages in `engine/requirements.txt`, LibreOffice and Poppler. Browser tests/automation additionally need Playwright and its Chromium installation.
 
-- **Home base (Linux workstation)** — the original Otto: engine + web GUI on
-  a small always-on box, reachable from the owner's other devices over
-  Tailscale. Also lends its local model to the laptop editions over a
-  tailnet-only bridge.
-- **Windows** — the full agent living on the PC itself (Python, stdlib only),
-  started at login, serving its GUI on localhost. A small companion window
-  app (WebView2) is included in the downloads.
-- **Mac** — the same engine as a self-contained package with a one-command
-  installer (`install.sh`), a login LaunchAgent, and message-sending through
-  Mail and Messages via AppleScript.
-- **iOS & Android companions** — thin native shells (SwiftUI/WKWebView and
-  Kotlin/WebView) that put Otto's interface on the phone. The phone is a
-  face, not a home: Otto runs on the computers; the phone talks to it.
-  iOS ships via TestFlight; Android as a direct APK.
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r engine/requirements-test.txt
+.venv/bin/python -m playwright install chromium
+cd engine
+cp config.example.json config.json
+# Edit model endpoints, location_label and data_boundary. Never add keys here.
+../.venv/bin/python server.py
+```
 
-## Full access, with brakes
+Open http://127.0.0.1:8765 and set an independent application password. Use the environment or an ignored key file for optional API credentials. Binding defaults to loopback; configure `PA_HOST` and `PA_PRIVATE_HOSTS` deliberately for a private deployment. Existing private access should remain protected when adding remote access.
 
-Otto can run shell commands and work with real files, so it is built around
-a brake pedal:
+## Included capabilities and limits
 
-- **A hard denylist** in the engine refuses the truly destructive patterns
-  (wiping disks, deleting the home directory itself, power commands) —
-  checked *before* anything else, and no approval can override it.
-- **Approval brakes**: consequential actions — sending a message, deleting
-  a file, shell commands that delete — pause the run and show a plain
-  Approve / Deny card saying exactly what will happen. No answer within
-  the timeout counts as a no. Every request and outcome is audited.
-- **A password lock** on the web GUI: salted scrypt hash, server-side
-  sessions, throttled sign-ins, and a one-time setup page that is only
-  served on the private (local/tailnet) path.
-- **Everything is logged** — every run, every tool call, every change
-  Otto's file tools make (with a review screen that can revert them).
+- Saved chats, queued dependent follow-ups, projects, Trash/restore, cancellation and approval cards.
+- Attachments and document source quotes, native Word footnotes and editable PowerPoint drafts. Downloads require authentication and an unchanged verified file digest. Document success requires actual parse/render checks.
+- Atomic UTF-8 writes and restoration, exact line endings and preservation of existing content on failed encoding/replacement.
+- Optional repository index, RAG, MCP, model inventory and approval-gated fine-tuning orchestration. Installed tools do not establish trained model quality; training needs a separately installed worker, reviewed data and held-out evaluation. No weights or private datasets are published here.
+- Opt-in push-to-talk: record up to 15 seconds locally, then Send to OpenAI. Configure `voice.enabled` and a supported `voice.model` in your private config. Keys remain server-side; recordings are not written by the relay. Each turn is independent, has no file/desktop tools, and can incur API charges. Browser fake-microphone and synthetic provider tests are not live-account or physical-microphone verification. Closing the dialog stops local capture/playback; an already submitted provider turn may continue until its server limit.
 
-## This repository
+The safety denylist and approval brakes reduce risk but do not sandbox arbitrary approved shell execution. Preserve backups and inspect consequential actions. See [engine details](engine/README.md) and [validation](docs/RELEASE_VALIDATION.md).
 
-| Path | What it is |
-|---|---|
-| `website/` | The public site (static `index.html` + the ring icon set in `icons/`) |
-| `engine/` | The Otto engine source — agent loop, brains, tools, GUI, Pulse (see `engine/README.md`) |
-| `BRAND.md` | The canonical brand texts and icon rules |
+## Tests
 
-## Status
+```sh
+.venv/bin/python -W error::ResourceWarning -m unittest discover -s tests -v
+(cd engine && ../.venv/bin/python -m unittest discover -s tests -v)
+.venv/bin/python scripts/document_smoke.py build/document-smoke
+```
 
-Otto is a personal project, built and used daily by its owner. The public
-site is headed for **consideritotto.com** — the domain was chosen on
-2026-11-29; registration and the Cloudflare wiring are still pending, so
-the site's download buttons already point at their future
-`https://consideritotto.com/download/…` paths but do not resolve yet.
+CI checks core file I/O on Windows, macOS and Linux with Python 3.10/3.13. Its Linux engine job installs browser/document dependencies and runs synthetic end-to-end checks.
 
-## A note on secrets
+## Mac preview packaging
 
-This repository is deliberately clean: no API keys (the frontier key comes
-from the environment or a local key file that is never committed), no
-password hashes, no logs, no personal data. `engine/config.example.json`
-is the template; your real `config.json` stays on your machine.
+`python3 desktop/macos/build_preview.py` creates an ad-hoc signed **development preview**, requiring an installed Python and optional dependencies. It uses a separate `Otto-Preview` data directory and port 18766, preserves private runtime files and refuses to take over an occupied port. Set `OTTO_PREVIEW_PYTHON` at build time for your Python environment. It opens the browser interface; it is not a self-contained native release.
+
+No valid Developer ID signing identity was available during this release task. A signed/notarized distributable, installed-app migration, physical microphone/provider verification and broad desktop-control proficiency remain release work. The existing production services and installed apps were not replaced by this source publication.
+
+Private configs, credentials, personal memory, raw chats, operational source material, runtime logs and model weights are excluded from this public repository.

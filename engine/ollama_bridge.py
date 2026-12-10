@@ -12,7 +12,7 @@ otto-ollama-bridge systemd user service.
 """
 import asyncio
 
-LISTEN_HOST = "127.0.0.1"   # this box's tailnet address
+LISTEN_HOST = os.environ.get("OTTO_BRIDGE_HOST", "127.0.0.1")   # this box's tailnet address
 LISTEN_PORT = 11434
 TARGET_HOST = "127.0.0.1"
 TARGET_PORT = 11434

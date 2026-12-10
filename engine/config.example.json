@@ -1,33 +1,135 @@
 {
- "agent_name": "Otto",
- "approval_timeout_secs": 180,
- "auto_local_timeout_s": 20,
- "brains": {
-  "frontier": {
-   "_note": "Key comes from the OPENAI_API_KEY environment variable, or from the key file below (.openai-key in this folder, mode 600). Never put a key in this file. The default model (Sol) handles everyday frontier work; hard tasks use model_hard (Astra). The frontier brain speaks the Responses API (api_style) because the GPT-6.2 models refuse function tools with reasoning on /v1/chat/completions.",
-   "api_key_env": "OPENAI_API_KEY",
-   "api_key_file": ".openai-key",
-   "api_style": "responses",
-   "base_url": "https://api.openai.com/v1",
-   "model": "gpt-6.2-sol",
-   "model_hard": "gpt-6.2-astra",
-   "reasoning_effort": "medium",
-   "timeout_secs": 180
+  "agent_name": "Otto",
+  "approval_timeout_secs": 180,
+  "auto_local_timeout_s": 45,
+  "max_steps": 25,
+  "routing": {
+    "_note": "Tags: routine/private -> local. hard -> frontier if enabled, else local with a note. --brain forces a brain.",
+    "default": "local",
+    "terra_light": true,
+    "router": false,
+    "router_method": "hybrid",
+    "explicit_first": true
   },
-  "local": {
-   "_note": "Ollama on this box. Default model: Mistral Small 3.2 24B (installed, native tool calling). Lighter installed alternative: a smaller local test model of your choice",
-   "api_key": "ollama",
-   "base_url": "http://localhost:11434/v1",
-   "max_tokens": 4096,
-   "model": "mistral-small3.2:24b-instruct-2506-q4_K_M",
-   "timeout_secs": 600
+  "frontier_models": [
+    {
+      "id": "sol",
+      "model": "gpt-6.2-sol",
+      "notes": "Default frontier brain; mirrors brains.frontier.model.",
+      "role": "everyday"
+    },
+    {
+      "id": "astra",
+      "model": "gpt-6.2-astra",
+      "notes": "Hard-task tier; mirrors brains.frontier.model_hard.",
+      "role": "hard"
+    },
+    {
+      "id": "terra",
+      "model": "gpt-6.1-terra",
+      "notes": "Fast/cheap tier. Auto routing may use it for routine tasks only when routing.terra_light is on (gated on the live_frontier harness scenarios).",
+      "role": "light"
+    },
+    {
+      "id": "sol-healthcare",
+      "model": "gpt-6.2-sol-healthcare",
+      "notes": "Healthcare-tuned Sol variant; selectable via --frontier-role, never a default.",
+      "role": "specialist"
+    },
+    {
+      "id": "astra-healthcare",
+      "model": "gpt-6.2-astra-healthcare",
+      "notes": "Healthcare-tuned Astra variant; selectable via --frontier-role, never a default.",
+      "role": "specialist"
+    },
+    {
+      "id": "live",
+      "model": "gpt-live-1.1",
+      "notes": "Realtime model: refuses /responses (HTTP 500) and /chat/completions (not a chat model) in the 2026-12-07 inventory. Registered for completeness; not text-usable.",
+      "role": "realtime-reserved"
+    }
+  ],
+  "image_models": {
+    "_note": "Image generation models for the generate_image tool (image_tools.py). default is the everyday image model; variant is used when the tool call sets variant=true.",
+    "default": "gpt-image-2.6-sunburst",
+    "variant": "gpt-image-2.6-flare"
+  },
+  "spend": {
+    "_note": "Frontier spend meter (Phase 4B). Prices are ESTIMATES for metering only -- edit them to match the real price list. Text models: USD per 1M tokens (input / cached input / output). Images: USD per generated image. daily_budget_usd null = no budget set; the budget only ever warns, it never blocks a run.",
+    "daily_budget_usd": null,
+    "prices": {
+      "default_image_usd": 0.07,
+      "default_model": {
+        "cached_input_per_1m": 0.2,
+        "input_per_1m": 2.0,
+        "output_per_1m": 12.0
+      },
+      "images": {
+        "gpt-image-2.6-flare": 0.04,
+        "gpt-image-2.6-sunburst": 0.07
+      },
+      "models": {
+        "gpt-6.1-terra": {
+          "cached_input_per_1m": 0.04,
+          "input_per_1m": 0.4,
+          "output_per_1m": 1.6
+        },
+        "gpt-6.2-astra": {
+          "cached_input_per_1m": 0.5,
+          "input_per_1m": 5.0,
+          "output_per_1m": 20.0
+        },
+        "gpt-6.2-astra-healthcare": {
+          "cached_input_per_1m": 0.5,
+          "input_per_1m": 5.0,
+          "output_per_1m": 20.0
+        },
+        "gpt-6.2-sol": {
+          "cached_input_per_1m": 0.2,
+          "input_per_1m": 2.0,
+          "output_per_1m": 12.0
+        },
+        "gpt-6.2-sol-healthcare": {
+          "cached_input_per_1m": 0.2,
+          "input_per_1m": 2.0,
+          "output_per_1m": 12.0
+        }
+      }
+    },
+    "warn_at_fraction": 0.8
+  },
+  "mcp_lazy_start": true,
+  "local_failover_after_secs": 20,
+  "local_prefer_warm_path": true,
+  "machine_label": "Otto",
+  "workspace": "~/OttoWorkspace",
+  "mcp_servers": {},
+  "brains": {
+    "local": {
+      "base_url": "http://127.0.0.1:11434/v1",
+      "model": "mistral-small3.2:24b-instruct-2506-q4_K_M",
+      "connect_timeout_secs": 3,
+      "timeout_secs": 120,
+      "max_retries": 1,
+      "max_tokens": 4096,
+      "chat_max_tokens": 512,
+      "location_label": "Configured Ollama endpoint (location unverified)",
+      "data_boundary": "Verify the actual inference machine and any SSH forwarding before using private files."
+    },
+    "frontier": {
+      "base_url": "https://api.openai.com/v1",
+      "model": "gpt-6.2-sol",
+      "model_hard": "gpt-6.2-astra",
+      "api_style": "responses",
+      "api_key_env": "OPENAI_API_KEY",
+      "api_key_file": ".openai-key",
+      "timeout_secs": 180,
+      "max_retries": 1
+    }
+  },
+  "voice": {
+    "enabled": false,
+    "model": "gpt-realtime-2.1",
+    "_note": "Opt in to OpenAI push-to-talk. Each Send transmits the recording and incurs API charges. No tools or chat history are sent."
   }
- },
- "machine_label": "This machine",
- "max_steps": 25,
- "routing": {
-  "_note": "Tags: routine/private -> local. hard -> frontier if enabled, else local with a note. --brain forces a brain.",
-  "default": "local"
- },
- "workspace": "~/personal-agent"
 }

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html>
+<head><title>Otto Browser Fixture</title></head>
+<body>
+  <h1>Otto Browser Fixture</h1>
+  <p id="intro">This page exists so Otto's browser tools have something
+     real to read, click and (only with approval) submit.</p>
+
+  <a id="reveal" href="#" onclick="document.getElementById('revealed').style.display='block'; return false;">Reveal the note</a>
+  <p id="revealed" style="display:none">The note says: the fixture works.</p>
+
+  <form id="report" onsubmit="submitReport(event)">
+    <label>Officer name <input id="officer" name="officer" type="text"></label>
+    <button id="plain" type="button" onclick="document.getElementById('plainOut').textContent='plain clicked'">Plain button</button>
+    <span id="plainOut"></span>
+    <input id="send" type="submit" value="Send Report">
+  </form>
+  <p id="result"></p>
+
+  <script>
+    function submitReport(ev) {
+      ev.preventDefault();
+      var name = document.getElementById('officer').value;
+      document.getElementById('result').textContent = 'SUBMITTED officer=' + name;
+    }
+  </script>
+</body>
+</html>

@@ -1,3 +1,4 @@
+from file_io import atomic_write_text, atomic_write_bytes
 """Change capture for Otto's runs: what the file tools touched, with
 before/after snapshots, so the GUI can show a review screen (the
 "Changes" view) and undo a run's edits after the fact.
@@ -26,16 +27,15 @@ reason, and no content is stored for them.
 import difflib
 import json
 import os
+import re
 import threading
 from datetime import datetime
-
-from file_io import atomic_write_text
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 HOME = os.path.realpath(os.path.expanduser("~"))
 MAX_SNAPSHOT = 1_000_000          # bytes; bigger files are not snapshotted
 DIFF_LINE_CAP = 1500              # diff lines sent to the page at most
-FILE_TOOLS = ("write_file", "delete_file")
+FILE_TOOLS = ("write_file", "edit_file", "delete_file")
 
 _lock = threading.Lock()
 _session = {"stamp": None, "records": []}
@@ -48,16 +48,14 @@ def changes_path(stamp):
 def valid_stamp(stamp):
     """Run stamps are YYYYMMDD-HHMMSS; anything else is not a run id
     (and must never become a file path)."""
-    return (isinstance(stamp, str) and len(stamp) == 15
-            and stamp[8] == "-" and stamp[:8].isdigit()
-            and stamp[9:].isdigit())
+    return isinstance(stamp,str) and re.fullmatch(r'\d{8}-\d{6}(?:-[a-f0-9]{12})?',stamp) is not None
 
 
 def load_records(stamp):
     if not valid_stamp(stamp):
         return []
     try:
-        with open(changes_path(stamp), encoding="utf-8") as f:
+        with open(changes_path(stamp)) as f:
             data = json.load(f)
         recs = data.get("changes")
         return recs if isinstance(recs, list) else []

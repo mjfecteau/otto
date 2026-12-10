@@ -58,8 +58,10 @@ class FileToolsTests(Sandbox):
                 self.assertEqual(result['path'], str(self.path))
                 self.assertEqual(result['bytes'], len(text.encode('utf-8')))
                 self.assertEqual(self.path.read_bytes(), text.encode('utf-8'))
-                self.assertEqual(tools.read_file(str(self.path)),
-                                 {'ok': True, 'content': text})
+                read = tools.read_file(str(self.path))
+                self.assertTrue(read['ok'])
+                self.assertEqual(read['content'], text)
+                self.assertFalse(read['truncated'])
         self.assert_no_temps()
 
     def test_empty_file_and_nested_directories(self):
@@ -71,7 +73,10 @@ class FileToolsTests(Sandbox):
     def test_read_keeps_replacement_and_character_limit_behavior(self):
         self.path.write_bytes(b'\xff' + ('😀' * 20000).encode('utf-8'))
         result = tools.read_file(str(self.path))
-        self.assertEqual(result, {'ok': True, 'content': '\ufffd' + '😀' * 19999})
+        self.assertTrue(result['ok'])
+        self.assertEqual(result['content'][:20000], '\ufffd' + '😀' * 19999)
+        self.assertTrue(result['truncated'])
+        self.assertIn('read_file truncated', result['content'][20000:])
 
     def test_encoding_failure_preserves_existing_file(self):
         self.path.write_bytes(b'original\r\n')

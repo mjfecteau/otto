@@ -1,3 +1,4 @@
+from file_io import atomic_write_text, atomic_write_bytes
 """Approval brakes: the pause between Otto wanting to do something
 consequential and it happening.
 
@@ -22,8 +23,6 @@ import os
 import time
 import uuid
 from datetime import datetime
-
-from file_io import atomic_write_text
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DIR = os.path.join(ROOT, "approvals")
@@ -66,7 +65,7 @@ def list_pending(max_age_secs=3600):
         if not (name.startswith("req-") and name.endswith(".json")):
             continue
         try:
-            with open(os.path.join(DIR, name), encoding="utf-8") as f:
+            with open(os.path.join(DIR, name)) as f:
                 rec = json.load(f)
         except (OSError, ValueError):
             continue
@@ -124,7 +123,7 @@ class Gate:
         decision = "timeout"
         while time.time() < deadline:
             try:
-                with open(_resp_path(rid), encoding="utf-8") as f:
+                with open(_resp_path(rid)) as f:
                     resp = json.load(f)
                 if resp.get("decision") in ("approve", "deny"):
                     decision = resp["decision"]
@@ -134,7 +133,7 @@ class Gate:
             time.sleep(0.4)
         # Finalise the request file + audit, clean up the response.
         try:
-            with open(_req_path(rid), encoding="utf-8") as f:
+            with open(_req_path(rid)) as f:
                 rec = json.load(f)
         except (OSError, ValueError):
             rec = {"id": rid}

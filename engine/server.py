@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
+from file_io import atomic_write_text, atomic_write_bytes
+from configuration import config_path
 """Web GUI for the personal agent. Stdlib only.
 
-Binds to the Tailscale IP (127.0.0.1:8765) by default. Two doors:
+Binds to loopback by default; PA_HOST and PA_PRIVATE_HOSTS configure a private deployment. Two doors:
 
-- Private (tailnet): the address above, reachable from Matthew's devices.
+- Private (tailnet): the address above, reachable from the owner’s devices.
 - Public: a Tailscale Funnel HTTPS address that proxies to this same
   server, so the agent can be reached from anywhere.
 
@@ -34,11 +36,16 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from file_io import atomic_write_text, atomic_write_bytes
 import approvals
 import brains
+import model_choices
+import voice_relay
 import changes
+import usage_meter
+import location_context
+import model_catalog
 import pulse
+import attachments as attachment_store
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 HOST = os.environ.get("PA_HOST", "127.0.0.1")
@@ -62,7 +69,7 @@ def _display():
     Same code on every machine; the config says which machine this is."""
     name, label = "Otto", socket.gethostname()
     try:
-        with open(os.path.join(ROOT, "config.json"), encoding="utf-8") as f:
+        with open(str(config_path(ROOT))) as f:
             cfg = json.load(f)
         name = cfg.get("agent_name") or name
         label = cfg.get("machine_label") or label
@@ -76,9 +83,9 @@ AUTH_FILE = os.path.join(ROOT, "auth.json")
 SESSION_COOKIE = "pa_session"
 SESSION_TTL = 7 * 24 * 3600  # ~7 days
 # Hosts that count as "the private path" for the one-time /setup page.
-# The public funnel hostname (otto-host.<tailnet>.ts.net) is
+# The public funnel hostname (edgexpert-ebd4.<tailnet>.ts.net) is
 # deliberately NOT in this set.
-PRIVATE_HOSTS = {"127.0.0.1", "otto-host", "localhost",
+PRIVATE_HOSTS = set(filter(None, os.environ.get("PA_PRIVATE_HOSTS", "").split(","))) | {"localhost",
                  "127.0.0.1", "::1"}
 
 _sessions = {}            # token -> expiry (epoch seconds)
@@ -90,7 +97,7 @@ _login_lock = threading.Lock()
 def _load_auth():
     """Return the stored password record, or None if no password is set."""
     try:
-        with open(AUTH_FILE, encoding="utf-8") as f:
+        with open(AUTH_FILE) as f:
             rec = json.load(f)
         if rec.get("algo") == "scrypt" and rec.get("salt") and rec.get("hash"):
             return rec
@@ -253,7 +260,7 @@ def frontier_enabled():
     if os.environ.get(FRONTIER_ENV):
         return True
     try:
-        with open(os.path.join(ROOT, "config.json"), encoding="utf-8") as f:
+        with open(str(config_path(ROOT))) as f:
             fcfg = json.load(f).get("brains", {}).get("frontier", {})
     except Exception:
         return False
@@ -280,123 +287,19 @@ def machine_stats():
     return stats
 
 
-class RunManager:
-    """One agent run at a time. Lines are buffered for polling clients."""
+from run_pool import RunPool
 
+class RunManager(RunPool):
     def __init__(self):
-        self.lock = threading.Lock()
-        self.proc = None
-        self.lines = []
-        self.report = None
-        self.info = {}
-
-    def running(self):
-        return self.proc is not None and self.proc.poll() is None
-
-    def start(self, task, brain, model):
-        with self.lock:
-            if self.running():
-                return {"ok": False, "error": "a task is already running"}
-            if brain == "frontier" and not frontier_enabled():
-                return {"ok": False, "error":
-                        "frontier brain is not configured (no API key). "
-                        "See README: 'Adding the frontier brain later'."}
-            cmd = [sys.executable, os.path.join(ROOT, "agent.py")]
-            if brain in ("local", "frontier"):
-                cmd += ["--brain", brain]
-            if model:
-                cmd += ["--model", model]
-            cmd.append(task)
-            env = dict(os.environ, PYTHONUNBUFFERED="1", PYTHONIOENCODING="utf-8")
-            self.proc = subprocess.Popen(
-                cmd, cwd=ROOT, env=env,
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-                encoding="utf-8", errors="replace",
-            )
-            self.lines = []
-            self.report = None
-            self.info = {"brain": brain, "model": model or "(config default)",
-                         "task": task[:200],
-                         "started": datetime.now().strftime("%Y-%m-%d %H:%M:%S")}
-            threading.Thread(target=self._pump, daemon=True).start()
-            return {"ok": True, "info": self.info}
-
-    def _pump(self):
-        buf = []
-        for line in self.proc.stdout:
-            line = line.rstrip("\n")
-            buf.append(line)
-            with self.lock:
-                self.lines.append(line)
-        self.proc.wait()
-        full = "\n".join(buf)
-        marker = "=== AGENT ==="
-        with self.lock:
-            self.report = (full.split(marker, 1)[1].strip()
-                           if marker in full else
-                           "(run ended without a final report -- see the step feed)")
-
-    def poll(self, since):
-        with self.lock:
-            return {
-                "lines": self.lines[since:],
-                "next": len(self.lines),
-                "running": self.running(),
-                "report": self.report,
-                "info": self.info,
-            }
-
-    def stop(self):
-        with self.lock:
-            if not self.running():
-                return {"ok": False, "error": "nothing is running"}
-            self.proc.terminate()
-            return {"ok": True}
+        super().__init__(ROOT, attachment_store.public_files, frontier_enabled)
 
 
 RUNS = RunManager()
 
 
-def history(limit=20):
-    """Past runs from logs/: pair run-*.log with transcript-*.json by stamp."""
-    logdir = os.path.join(ROOT, "logs")
-    items = []
-    assign = _load_projects()["assign"]
-    try:
-        names = sorted(os.listdir(logdir), reverse=True)
-    except OSError:
-        return items
-    for name in names:
-        if not (name.startswith("transcript-") and name.endswith(".json")):
-            continue
-        stamp = name[len("transcript-"):-len(".json")]
-        entry = {"stamp": stamp, "task": "", "brain": "", "report": "",
-                 "project": assign.get(stamp)}
-        try:
-            with open(os.path.join(logdir, name), encoding="utf-8") as f:
-                msgs = json.load(f)
-            for m in msgs:
-                if m.get("role") == "user" and not entry["task"]:
-                    entry["task"] = (m.get("content") or "")[:300]
-                if m.get("role") == "assistant" and m.get("content"):
-                    entry["report"] = m["content"]
-        except Exception:
-            pass
-        logname = "run-%s.log" % stamp
-        if logname in names:
-            try:
-                with open(os.path.join(logdir, logname), encoding="utf-8") as f:
-                    for line in f:
-                        if "START " in line:
-                            entry["brain"] = line.split("START ", 1)[1].strip()
-                            break
-            except OSError:
-                pass
-        items.append(entry)
-        if len(items) >= limit:
-            break
-    return items
+def history(limit=None,trash=False):
+    import chat_history
+    return chat_history.history(ROOT,attachment_store.public_files,_load_projects()['assign'],limit,trash=trash)
 
 
 # ---------------------------------------------------------- projects ----
@@ -412,7 +315,7 @@ _projects_lock = threading.Lock()
 
 def _load_projects():
     try:
-        with open(PROJECTS_FILE, encoding="utf-8") as f:
+        with open(PROJECTS_FILE) as f:
             store = json.load(f)
         if not isinstance(store, dict):
             raise ValueError("bad store")
@@ -433,31 +336,44 @@ def _clean_project_name(raw):
     name = str(raw or "").strip()
     if not name:
         return None
-    return name[:PROJECT_NAME_MAX]
+    return name if len(name)<=PROJECT_NAME_MAX else None
 
 
-def projects_create(name):
+def projects_create(name,description="",chat_stamp=None):
     name = _clean_project_name(name)
     if not name:
-        return {"ok": False, "error": "project name is empty"}
+        return {"ok":False,"error":"Use a project name between 1 and 60 characters."}
+    description=str(description or "").strip()
+    if len(description)>500:return {"ok":False,"error":"Keep the description within 500 characters."}
     with _projects_lock:
         store = _load_projects()
+        origin=None
+        if chat_stamp:
+            import chat_history
+            record=chat_history.parent_record(ROOT,chat_stamp)
+            if not record:return {"ok":False,"error":"That chat is unavailable. No project was created."}
+            origin=record['info']['origin_id']
+        if any(p.get("name", "").casefold()==name.casefold() for p in store["projects"]):return {"ok":False,"error":"A project with that name already exists."}
         proj = {"id": "p" + secrets.token_hex(6), "name": name,
-                "created": datetime.now().strftime("%Y-%m-%d %H:%M:%S")}
+                "created": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),"description":description}
         store["projects"].append(proj)
+        if origin:store['assign'][origin]=proj['id']
         _save_projects(store)
     return {"ok": True, "project": proj}
 
 
-def projects_rename(pid, name):
+def projects_rename(pid, name,description=None):
     name = _clean_project_name(name)
     if not name:
-        return {"ok": False, "error": "project name is empty"}
+        return {"ok":False,"error":"Use a project name between 1 and 60 characters."}
+    if description is not None and len(str(description).strip())>500:return {"ok":False,"error":"Keep the description within 500 characters."}
     with _projects_lock:
         store = _load_projects()
+        if any(p.get("id")!=pid and p.get("name", "").casefold()==name.casefold() for p in store["projects"]):return {"ok":False,"error":"A project with that name already exists."}
         for proj in store["projects"]:
             if proj.get("id") == pid:
                 proj["name"] = name
+                if description is not None:proj["description"]=str(description).strip()
                 _save_projects(store)
                 return {"ok": True, "project": proj}
     return {"ok": False, "error": "no such project"}
@@ -747,17 +663,31 @@ class Handler(BaseHTTPRequestHandler):
                     self._send(200, f.read(), "text/html; charset=utf-8")
             except OSError:
                 self._send(500, {"error": "index.html missing"})
+        elif path.startswith('/api/artifacts/'):
+            try:
+                import artifacts
+                f,receipt=artifacts.resolve_artifact(path.removeprefix('/api/artifacts/'))
+                self._send(200,f.read_bytes(),'application/pdf' if receipt.get('name')=='document.pdf' else 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' if receipt.get('name')=='paper.docx' else 'application/vnd.openxmlformats-officedocument.presentationml.presentation',[('Content-Disposition','attachment; filename="'+receipt.get('name','presentation.pptx')+'"'),('Cache-Control','private, no-store'),('X-Content-Type-Options','nosniff')])
+            except Exception:self._send(404,{'error':'No verified artifact available'})
+        elif path == "/api/voice/status":
+            self._send(200, voice_relay.status(ROOT))
+        elif path == "/voice.js":
+            with open(os.path.join(ROOT, "voice.js"), "rb") as stream:
+                self._send(200, stream.read(), "application/javascript; charset=utf-8")
         elif path.startswith("/api/status"):
-            with open(os.path.join(ROOT, "config.json"), encoding="utf-8") as f:
+            with open(str(config_path(ROOT))) as f:
                 cfg = json.load(f)
             name, label = _display()
             self._send(200, {
+                **brains.backend_status(cfg),
                 "agent_name": name,
                 "machine_label": label,
                 "frontier_enabled": frontier_enabled(),
                 "default_model": cfg["brains"]["local"]["model"],
+                "local_model_options": model_choices.local_choices(cfg),
                 "running": RUNS.running(),
                 "run_info": RUNS.info if RUNS.running() else None,
+                "active_runs": RUNS.summaries(),
                 "machine": machine_stats(),
                 "has_avatar": _avatar_file()[0] is not None,
                 "pulse_unseen": pulse.unseen_count(),
@@ -777,7 +707,7 @@ class Handler(BaseHTTPRequestHandler):
         elif path.startswith("/api/approvals"):
             pending = [{
                 "id": r["id"], "tool": r["tool"],
-                "summary": r["summary"], "at": r["at"],
+                "summary": r["summary"], "at": r["at"], "run": r.get("run"),
             } for r in approvals.list_pending()]
             self._send(200, {"pending": pending})
         elif path.startswith("/api/run/poll"):
@@ -787,7 +717,8 @@ class Handler(BaseHTTPRequestHandler):
                     since = int(self.path.split("since=", 1)[1].split("&")[0])
                 except ValueError:
                     since = 0
-            self._send(200, RUNS.poll(since))
+            run_id=parse_qs(urlsplit(self.path).query).get("id",[None])[0]
+            self._send(200, RUNS.poll(since,run_id))
         elif path.startswith("/api/changes"):
             stamp = parse_qs(urlsplit(self.path).query).get(
                 "stamp", [""])[0]
@@ -796,8 +727,18 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 self._send(200, {"stamp": stamp,
                                  "changes": changes.run_changes(stamp)})
+        elif path == "/api/history/trash":
+            self._send(200,history(trash=True))
         elif path.startswith("/api/history"):
             self._send(200, history())
+        elif path == "/api/models":
+            self._send(200, model_catalog.catalog(refresh=parse_qs(urlsplit(self.path).query).get("refresh")==["1"]))
+        elif path == "/api/location":
+            self._send(200, location_context.load(ROOT))
+        elif path.startswith("/api/spend"):
+            with open(str(config_path(ROOT))) as file:
+                spend_cfg = json.load(file)
+            self._send(200, usage_meter.spend_summary(spend_cfg))
         elif path.startswith("/api/pulse"):
             self._send(200, pulse.panel_data())
         else:
@@ -817,6 +758,40 @@ class Handler(BaseHTTPRequestHandler):
         if not self._authed():
             self._send(401, {"error": "login required"})
             return
+        if path == "/api/voice/turn":
+            origin = self.headers.get("Origin")
+            if not origin or urlsplit(origin).scheme not in ("http", "https") or urlsplit(origin).netloc != self.headers.get("Host"):
+                self._send(403, {"ok": False, "error": "Send voice from Otto's own window."}); return
+            try:
+                size = int(self.headers.get("Content-Length", "0"))
+                if not 0 < size <= voice_relay.MAX_BODY:
+                    self.close_connection = True
+                    self._send(413, {"ok": False, "error": "Recording exceeds the limit."}); return
+                body = json.loads(self.rfile.read(size))
+            except (ValueError, TypeError):
+                self._send(400, {"ok": False, "error": "Invalid recording."}); return
+            result = voice_relay.turn(ROOT, body)
+            self._send(200 if result.get("ok") else 400, result); return
+        if path == "/api/attachments":
+            origin = self.headers.get("Origin")
+            if origin and urlsplit(origin).netloc != self.headers.get("Host"):
+                self._send(403, {"ok": False, "error": "Upload from Otto's own window."})
+                return
+            try:
+                raw_length = self.headers.get("Content-Length")
+                if raw_length is None:
+                    raise ValueError("The file size is missing.")
+                length = int(raw_length)
+                if length < 0 or length > attachment_store.MAX_FILE:
+                    self.close_connection = True
+                    self._send(413, {"ok": False, "error": "Each file must be 20 MB or smaller."})
+                    return
+                name = parse_qs(urlsplit(self.path).query).get("name", ["attachment"])[0]
+                info = attachment_store.store_stream(self.rfile, length, name)
+                self._send(200, {"ok": True, "attachment": info})
+            except (ValueError, OSError):
+                self._send(400, {"ok": False, "error": "Could not attach the file. Try again."})
+            return
         if path == "/api/avatar":
             # Raw image bytes, not JSON -- read before the JSON parse.
             length = int(self.headers.get("Content-Length") or 0)
@@ -829,21 +804,46 @@ class Handler(BaseHTTPRequestHandler):
                 res = _store_avatar(self.rfile.read(length))
                 self._send(200 if res.get("ok") else 400, res)
             return
+        if path in {"/api/history/delete","/api/history/restore"}:
+            origin=self.headers.get("Origin")
+            if origin and urlsplit(origin).netloc!=self.headers.get("Host"):
+                self._send(403,{"ok":False,"error":"Use Otto’s own window to manage chats."});return
         length = int(self.headers.get("Content-Length") or 0)
         try:
             body = json.loads(self.rfile.read(length) or b"{}")
         except ValueError:
             body = {}
-        if path.startswith("/api/approvals/answer"):
+        if path == "/api/models/test":
+            origin=self.headers.get("Origin")
+            if origin and urlsplit(origin).netloc!=self.headers.get("Host"):
+                self._send(403,{"ok":False,"error":"Test models from Otto’s own window."});return
+            result=model_catalog.probe(body.get("selection")) if isinstance(body,dict) else {"ok":False,"error":"Invalid model selection."}
+            self._send(200 if result.get("ok") else 400,result)
+        elif path == "/api/location":
+            origin = self.headers.get("Origin")
+            if origin and urlsplit(origin).netloc != self.headers.get("Host"):
+                self._send(403, {"ok":False,"error":"Change location from Otto’s own window."})
+                return
+            try:
+                if not isinstance(body, dict): raise ValueError("Invalid location request.")
+                self._send(200, location_context.save(ROOT, body))
+            except (ValueError,OSError) as error:
+                self._send(400, {"ok":False,"error":str(error) if isinstance(error,ValueError) else "Could not save location."})
+        elif path.startswith("/api/approvals/answer"):
             res = approvals.answer(str(body.get("id") or ""),
                                    str(body.get("decision") or ""))
             self._send(200 if res.get("ok") else 400, res)
+        elif path == "/api/history/delete":
+            res=RUNS.delete_chat(body.get("stamp")) if body.get("confirmed") is True else {"ok":False,"error":"Confirm moving this chat to Trash first."}
+            self._send(200 if res.get("ok") else 409,res)
+        elif path == "/api/history/restore":
+            res=RUNS.restore_chat(body.get("stamp"));self._send(200 if res.get("ok") else 409,res)
         elif path == "/api/projects":
-            res = projects_create(body.get("name"))
+            res = projects_create(body.get("name"),body.get("description", ""),body.get('chat_stamp'))
             self._send(200 if res.get("ok") else 400, res)
         elif path == "/api/projects/rename":
             res = projects_rename(str(body.get("id") or ""),
-                                  body.get("name"))
+                                  body.get("name"),body.get("description"))
             self._send(200 if res.get("ok") else 400, res)
         elif path == "/api/projects/delete":
             res = projects_delete(str(body.get("id") or ""))
@@ -888,16 +888,33 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/api/pulse/seen":
             self._send(200, pulse.mark_seen())
         elif path.startswith("/api/run/stop"):
-            self._send(200, RUNS.stop())
+            self._send(200, RUNS.stop(body.get("id")))
         elif path.startswith("/api/run"):
             task = (body.get("task") or "").strip()
             brain = body.get("brain") or "auto"
+            with open(str(config_path(ROOT))) as f:cfg=json.load(f)
             if not task:
                 self._send(400, {"ok": False, "error": "empty task"})
             elif brain not in ("auto", "local", "frontier"):
                 self._send(400, {"ok": False, "error": "bad brain choice"})
+            elif not model_choices.valid_override(cfg,brain,body.get('model')):
+                self._send(400,{'ok':False,'error':'Choose a configured Local model, or return to the default brain.'})
             else:
-                res = RUNS.start(task, brain, body.get("model"))
+                project_id=body.get('project_id') if not body.get('parent_id') else None
+                if project_id:
+                    with _projects_lock:
+                        store=_load_projects()
+                        if not any(p.get('id')==project_id for p in store['projects']):
+                            self._send(409,{'ok':False,'error':'That project is no longer available. Choose another project.'});return
+                        def assign_created(info):
+                            store['assign'][info['origin_id']]=project_id
+                            _save_projects(store);info['project_id']=project_id
+                        res=RUNS.start(task,brain,body.get('model'),body.get('attachments'),on_created=assign_created,local_source=body.get("local_source"))
+                else:
+                    options={}
+                    if body.get('parent_id'):options['parent_id']=body['parent_id']
+                    if body.get('local_source') in ('msi','mac'):options['local_source']=body['local_source']
+                    res=RUNS.start(task,brain,body.get('model'),body.get('attachments'),**options)
                 self._send(200 if res.get("ok") else 409, res)
         else:
             self._send(404, {"error": "not found"})
