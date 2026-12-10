@@ -99,6 +99,8 @@ def _scan_workshop(workshop, capabilities):
 
 
 def verify(registry, workshop_root, name):
+    if getattr(sys,'frozen',False):
+        raise ForgeError('Forge code verification needs a standalone Python environment; no generated code ran in the bundled app.')
     """Run the full verification. Returns the result dict; updates
     the registry status (draft -> verified on pass, verified ->
     draft on fail) and writes VERIFICATION.md either way."""

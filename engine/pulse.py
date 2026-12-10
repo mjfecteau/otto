@@ -54,7 +54,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import approvals
 import brains
 
-ROOT = os.path.dirname(os.path.abspath(__file__))
+from runtime_paths import data_root
+ROOT = str(data_root())
 STORE_FILE = os.path.join(ROOT, "pulse.json")
 LOCK_FILE = os.path.join(ROOT, "pulse.json.lock")
 PID_FILE = os.path.join(ROOT, "pulse.pid")
@@ -607,7 +608,7 @@ def run_task(task):
     tid = task["id"]
     _task_set(tid, status="running", note=None)
     slog("task %s starting: %s" % (tid, task["title"][:80]))
-    cmd = [sys.executable, os.path.join(ROOT, "agent.py")]
+    cmd = __import__('runtime_paths').worker_command('agent')
     if frontier_configured():
         cmd += ["--brain", "frontier"]
     cmd.append(task["instruction"])

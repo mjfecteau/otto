@@ -1,0 +1,10 @@
+{
+  "architecture": "arm64",
+  "python_bundled": true,
+  "signature": "ad-hoc",
+  "notarized": false,
+  "archive_sha256": "1f9eab318048ab525cbf8921146e1a2534ebf43c0af519e0ea4466b0be37258b",
+  "production_replaced": false,
+  "developer": "914 Labs",
+  "optional_dependencies": "LibreOffice/Poppler and installed browser engines remain optional external runtimes; Forge code verification needs standalone Python."
+}

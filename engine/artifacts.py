@@ -1,7 +1,8 @@
 """Immutable generated-file receipts. No arbitrary writes or public downloads."""
 from pathlib import Path
 import json,os,re,secrets,hashlib,subprocess,zipfile,xml.etree.ElementTree as ET
-ROOT=Path(__file__).resolve().parent/'artifacts'
+from runtime_paths import data_root,document_command
+ROOT=data_root()/'artifacts'
 
 def runtime():
     import sys
@@ -23,7 +24,7 @@ def create_presentation(args):
         node,module=runtime();uid=secrets.token_hex(16);ROOT.mkdir(mode=0o700,exist_ok=True);folder=ROOT/uid;folder.mkdir(mode=0o700)
         spec={'slides':slides,'source_name':source['name'],'source_attachment_id':source['id']}
         path=folder/'spec.json';path.write_text(json.dumps(spec), encoding="utf-8");path.chmod(0o600)
-        proc=subprocess.run([str(node),str(module),str(path)],capture_output=True,timeout=120)
+        proc=subprocess.run(document_command('presentation_writer',path),capture_output=True,timeout=120)
         if proc.returncode:raise RuntimeError('The renderer failed; no downloadable artifact has been verified.')
         target=folder/'presentation.pptx'
         with zipfile.ZipFile(target) as z:
@@ -98,7 +99,7 @@ def create_paper(args):
         python,_=runtime()
         uid=secrets.token_hex(16);ROOT.mkdir(mode=0o700,exist_ok=True);folder=ROOT/uid;folder.mkdir(mode=0o700)
         spec=dict(args,source_name=source['name']);path=folder/'spec.json';path.write_text(json.dumps(spec), encoding="utf-8");path.chmod(0o600)
-        run=subprocess.run([str(python),str(Path(__file__).with_name('paper_writer.py')),str(path)],capture_output=True,timeout=180)
+        run=subprocess.run(document_command('paper_writer',path),capture_output=True,timeout=180)
         if run.returncode:raise RuntimeError('The Word builder or render checks failed. No verified paper download is available.')
         info=json.loads(run.stdout);target=folder/'paper.docx'
         with zipfile.ZipFile(target) as z:
@@ -133,7 +134,7 @@ def create_pdf(args):
             resolve([source_id])
         python,_=runtime()
         uid=secrets.token_hex(16);ROOT.mkdir(mode=0o700,exist_ok=True);folder=ROOT/uid;folder.mkdir(mode=0o700);path=folder/'spec.json';path.write_text(json.dumps(args), encoding="utf-8");path.chmod(0o600)
-        run=subprocess.run([str(python),str(Path(__file__).with_name('pdf_writer.py')),str(path)],capture_output=True,timeout=120)
+        run=subprocess.run(document_command('pdf_writer',path),capture_output=True,timeout=120)
         if run.returncode:raise RuntimeError('The PDF builder or page-render check failed. No verified PDF download is available.')
         info=json.loads(run.stdout);target=folder/'document.pdf'
         if not target.read_bytes().startswith(b'%PDF-'):raise ValueError('PDF signature check failed.')

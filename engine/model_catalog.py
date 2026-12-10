@@ -2,7 +2,8 @@ from configuration import config_path
 """Account-available text models and fixed, configured local endpoints only."""
 import concurrent.futures,json,re,threading,time,urllib.request
 from pathlib import Path
-ROOT=Path(__file__).resolve().parent
+from runtime_paths import data_root
+ROOT=data_root()
 _lock=threading.Lock();_cache=None;_cached_at=0
 EXCLUDED=re.compile(r'audio|transcrib|tts|realtime|live|image|embedding|moderation|search-api',re.I)
 def text_model(name):return isinstance(name,str) and (name.startswith('gpt-') or name in ('o3','chat-latest')) and not EXCLUDED.search(name)

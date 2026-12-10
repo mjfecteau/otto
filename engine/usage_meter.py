@@ -27,7 +27,8 @@ import os
 import threading
 from datetime import datetime
 
-_HERE = os.path.dirname(os.path.abspath(__file__))
+from runtime_paths import data_root
+_HERE = str(data_root())
 DEFAULT_LOG_PATH = os.path.join(_HERE, "usage", "usage.jsonl")
 
 # Editable ESTIMATES, mirrored in config.json spend.prices (which wins

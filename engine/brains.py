@@ -11,6 +11,9 @@ FRONTIER = any OpenAI-compatible endpoint, spoken to via the
            no key available, the agent runs local-only and the frontier
            brain is never contacted.
 """
+import trust_store
+trust_store.configure()
+
 import http.client
 import json
 import os
@@ -109,7 +112,7 @@ def load_api_key(cfg):
     rel = cfg.get("api_key_file")
     if rel:
         path = rel if os.path.isabs(rel) else os.path.join(
-            os.path.dirname(os.path.abspath(__file__)), rel)
+            str(__import__("runtime_paths").data_root()), rel)
         try:
             with open(path, encoding="utf-8") as f:
                 return f.read().strip()

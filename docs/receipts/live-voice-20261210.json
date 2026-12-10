@@ -1,0 +1,16 @@
+{
+  "physical_microphone_tested": false,
+  "fixture": "macOS synthesized speech; no personal recording",
+  "provider_call_performed": true,
+  "production_changed": false,
+  "status": "verified",
+  "model": "gpt-realtime-2.1",
+  "wall_seconds": 8.132835750002414,
+  "result": {
+    "ok": true,
+    "transcript": "Ready.",
+    "input_transcript": "",
+    "sample_rate": 24000,
+    "audio_bytes": 36000
+  }
+}
