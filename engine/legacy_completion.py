@@ -1,5 +1,5 @@
 """Readback and Python-test receipts for the original Mac engine backport."""
-import json,os,re,shlex,stat,sys
+import hashlib,json,os,re,shlex,stat,sys
 
 def directory_listing(path='.'):
     full=canonical(path)
@@ -20,7 +20,7 @@ def text_tool_call(content,allowed):
     text=content.strip()
     if text.startswith('```') and text.endswith('```'):
         text=re.sub(r'^```(?:json)?\s*','',text).removesuffix('```').strip()
-    prefixed=re.fullmatch(r'(read_file|write_file|list_dir|run_shell)\s*(\{[\s\S]*\})',text)
+    prefixed=re.fullmatch(r'(read_file|write_file|edit_file|list_dir|run_shell)\s*(\{[\s\S]*\})',text)
     try:
         if prefixed:name,args=prefixed[1],json.loads(prefixed[2])
         else:
@@ -68,9 +68,10 @@ def python_test_passed(command,result):
 class CompletionChecks:
     def __init__(self,request,execution_requested=False):
         self.pending={}
+        self.pending_hashes={}
         self.target=creation_target(request) if execution_requested else None
         self.target_seen=False
-        self.tests_required=bool(execution_requested and re.search(r'\b(?:run|execute)\b[^.!?\n]*\b(?:tests?|unittest|pytest)\b',request,re.I) and re.search(r'\bpython|\bunittest\b|\bpytest\b',request,re.I))
+        self.tests_required=bool(execution_requested and re.search(r'\b(?:run|execute)\s+(?:(?:the|actual|provided|python|unit|unit[ -]tests?)\s+)*(?:tests?|unittest|pytest)\b',request,re.I) and re.search(r'\bpython|\bunittest\b|\bpytest\b',request,re.I))
         self.tests_passed=False
         self.test_paths=set()
     def observe(self,name,args,result):
@@ -79,7 +80,11 @@ class CompletionChecks:
             path=result.get('path') or args.get('path')
             if path:
                 self.pending[canonical(path)]=args['content']
+                self.pending_hashes.pop(canonical(path),None)
                 if self.target and same_target(self.target,path):self.target_seen=True
+        elif name=='edit_file' and result.get('verified') and result.get('sha256') and result.get('path'):
+            path=canonical(result['path']);self.pending.pop(path,None);self.pending_hashes[path]=result['sha256']
+            if self.target and same_target(self.target,path):self.target_seen=True
         elif name=='read_file':
             path=result.get('path') or args.get('path')
             if path:
@@ -87,11 +92,13 @@ class CompletionChecks:
                 if self.target and same_target(self.target,path):self.target_seen=True
                 path=canonical(path)
                 if path in self.pending and not result.get('truncated') and result.get('content')==self.pending[path]:del self.pending[path]
+                if path in self.pending_hashes and not result.get('truncated') and hashlib.sha256(str(result.get('content','')).encode('utf-8')).hexdigest()==self.pending_hashes[path]:del self.pending_hashes[path]
         elif name=='run_shell' and python_test_passed(str(args.get('command') or ''),result):self.tests_passed=True
     def outstanding(self):
         items=[]
         if self.target and not self.target_seen:items.append('The requested output has no successful saved-file receipt yet: '+self.target+'. Create the actual file using the authorized tools, then read it back.')
-        if self.pending:items.append('Read back and compare the latest saved contents at these exact authorized paths: '+', '.join(sorted(self.pending)))
+        paths=set(self.pending)|set(self.pending_hashes)
+        if paths:items.append('Read back and compare the latest saved contents at these exact authorized paths: '+', '.join(sorted(paths)))
         if self.tests_required and not self.tests_passed:items.append('The requested Python tests have not run successfully. Run the actual unittest or pytest command using run_shell and inspect its result.')
         return '\n'.join(items)
     def repair_prompt(self):

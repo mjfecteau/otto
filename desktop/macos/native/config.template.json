@@ -1,0 +1,22 @@
+{
+  "agent_name": "Otto",
+  "machine_label": "Mac",
+  "max_steps": 20,
+  "approval_timeout_secs": 180,
+  "auto_local_timeout_s": 120,
+  "brains": {
+    "local": {
+      "base_url": "http://127.0.0.1:11434/v1",
+      "model": "otto-mistral-tools:20261210",
+      "max_tokens": 4096,
+      "timeout_secs": 180
+    },
+    "frontier": {
+      "base_url": "https://api.openai.com/v1",
+      "api_style": "responses",
+      "model": "gpt-6.2-sol",
+      "api_key_env": "OPENAI_API_KEY",
+      "api_key_file": ".openai-key"
+    }
+  }
+}

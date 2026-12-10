@@ -24,6 +24,9 @@ class CompletionTests(unittest.TestCase):
         c=CompletionChecks('write');c.observe('write_file',{'path':'/tmp/a','content':'x'},{'ok':False});self.assertFalse(c.pending)
     def test_explanation_does_not_request_test_execution(self):
         self.assertFalse(CompletionChecks('How do I run Python tests?',execution_requested=False).tests_required)
+    def test_benign_recovery_command_does_not_require_a_test_suite(self):
+        c=CompletionChecks("First run python3 -c 'raise SystemExit(7)' once as a benign recovery test; then edit config.json.",execution_requested=True)
+        self.assertFalse(c.tests_required)
     def test_actual_successful_python_tests_are_required(self):
         c=CompletionChecks('Run the tests using Python unittest.',execution_requested=True);self.assertTrue(c.outstanding())
         c.observe('run_shell',{'command':'python3 -m unittest discover'},{'ok':True,'returncode':0,'stderr':'Ran 2 tests in 0.001s\n\nOK\n'});self.assertFalse(c.outstanding())
