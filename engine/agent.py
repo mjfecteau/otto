@@ -46,7 +46,8 @@ import attachments as attachment_store
 import conversation
 from web_safety import clean_error,clean_url
 
-ROOT = os.path.dirname(os.path.abspath(__file__))
+from runtime_paths import data_root
+ROOT = str(data_root())
 import file_delivery
 IDENTITY = ('You are Otto, Matthew’s assistant. Speak as Otto in the first person: I, me, my. '
             'Be warm, conversational, lightly playful, and motivating. Help Matthew build momentum with one manageable next step. '

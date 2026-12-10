@@ -12,7 +12,8 @@ import shutil
 import vision
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent / 'attachments'
+from runtime_paths import data_root
+ROOT = data_root() / 'attachments'
 MAX_FILE = 20 * 1024 * 1024
 MAX_TOTAL = 40 * 1024 * 1024
 MAX_COUNT = 8

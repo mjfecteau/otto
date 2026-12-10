@@ -689,7 +689,7 @@ def build_registry(cfg):
 
 
 if __name__ == "__main__":  # manual smoke: list what the config offers
-    here = os.path.dirname(os.path.abspath(__file__))
+    here = str(__import__("runtime_paths").data_root())
     with open(os.path.join(here, "config.json"), encoding="utf-8") as f:
         cfg = json.load(f)
     registry = build_registry(cfg)

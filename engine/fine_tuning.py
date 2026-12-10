@@ -1,7 +1,8 @@
 """Otto tools for reviewed datasets and isolated MSI candidate adapters."""
 import hashlib,json,os,re,subprocess,sys,time,uuid
 from pathlib import Path
-ROOT=Path(__file__).resolve().parent
+from runtime_paths import data_root
+ROOT=data_root()
 JOBS=ROOT/'training-jobs'
 REMOTE=os.environ.get('OTTO_TRAINING_ROOT','otto-training-staging')
 HOST=os.environ.get('OTTO_TRAINING_HOST','edgexpert')

@@ -14,7 +14,7 @@ from . import activate as _activate
 from . import sandbox, scaffold
 from .registry import Registry
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = str(__import__('runtime_paths').data_root()/'forge')
 
 
 class Forge:

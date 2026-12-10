@@ -26,7 +26,8 @@ import threading
 from web_safety import clean_url,page_problem,clean_error
 from datetime import datetime
 
-ROOT = os.path.dirname(os.path.abspath(__file__))
+from runtime_paths import data_root
+ROOT = str(data_root())
 SHOTS_DIR = os.path.join(ROOT, "browser-shots")
 
 # Labels that make a control a submission, whatever its markup says.

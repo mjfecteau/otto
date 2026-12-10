@@ -10,7 +10,8 @@ import tempfile
 from urllib.parse import urlsplit
 import urllib.request
 
-ROOT=Path(__file__).resolve().parent
+from runtime_paths import data_root
+ROOT=data_root()
 _CACHE={}
 
 def private_endpoint(url):
@@ -77,7 +78,7 @@ def screenshot_frontmost(expected_application=None):
     import attachments
     import time
     folder=ROOT/'screen-captures';folder.mkdir(mode=0o700,exist_ok=True)
-    helper=ROOT/'bin/window-info'
+    helper=__import__('runtime_paths').asset_path('bin/window-info')
     if not helper.is_file():return {'ok':False,'error':'The Mac screenshot helper has not been built.'}
     try:
         info=json.loads(subprocess.check_output([str(helper)],timeout=10))

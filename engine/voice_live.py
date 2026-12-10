@@ -5,6 +5,9 @@ staging observations are not proof for a new installation. See voice_relay.py
 for the bounded opt-in browser workflow.
 """
 
+import trust_store
+trust_store.configure()
+
 import base64
 import hashlib
 import json
@@ -486,7 +489,7 @@ def resolve_api_key(root=None):
     env = os.environ.get('OPENAI_API_KEY', '')
     if env:
         return env
-    base = root or os.path.dirname(os.path.abspath(__file__))
+    base = root or str(__import__('runtime_paths').data_root())
     try:
         with open(os.path.join(base, '.openai-key'), encoding="utf-8") as f:
             return f.read().strip()
@@ -496,4 +499,4 @@ def resolve_api_key(root=None):
 
 def status(root=None):
     from voice_relay import status as relay_status
-    return relay_status(root or os.path.dirname(os.path.abspath(__file__)))
+    return relay_status(root or str(__import__('runtime_paths').data_root()))

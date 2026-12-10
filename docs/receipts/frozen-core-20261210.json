@@ -1,0 +1,11 @@
+{
+  "frozen_runtime": true,
+  "python_install_required": false,
+  "authenticated_gui": true,
+  "developer_credit": true,
+  "frozen_agent_worker_dispatch": true,
+  "model": "synthetic loopback fixture",
+  "reply": "4.",
+  "voice_route_present": true,
+  "production_changed": false
+}

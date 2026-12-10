@@ -24,7 +24,8 @@ import time
 import uuid
 from datetime import datetime
 
-ROOT = os.path.dirname(os.path.abspath(__file__))
+from runtime_paths import data_root
+ROOT = str(data_root())
 DIR = os.path.join(ROOT, "approvals")
 AUDIT = os.path.join(DIR, "audit.jsonl")
 

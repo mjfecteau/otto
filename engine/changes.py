@@ -31,7 +31,8 @@ import re
 import threading
 from datetime import datetime
 
-ROOT = os.path.dirname(os.path.abspath(__file__))
+from runtime_paths import data_root
+ROOT = str(data_root())
 HOME = os.path.realpath(os.path.expanduser("~"))
 MAX_SNAPSHOT = 1_000_000          # bytes; bigger files are not snapshotted
 DIFF_LINE_CAP = 1500              # diff lines sent to the page at most

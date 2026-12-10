@@ -85,7 +85,7 @@ class RunPool:
         try:
             with self.lock:
                 job=self.jobs[run_id];parent=self.jobs.get(job['parent_id'])
-                cmd=[sys.executable,str(self.root/'agent.py'),'--run-id',run_id]
+                cmd=__import__('runtime_paths').worker_command('agent','--run-id',run_id)
                 if job['brain'] in ('local','frontier'):cmd+=['--brain',job['brain']]
                 if job['model']:cmd+=['--model',job['model']]
                 if job['info'].get('local_source') in ('msi','mac') and job['brain']=='local':cmd+=['--local-source',job['info']['local_source']]
@@ -104,7 +104,7 @@ class RunPool:
                     with os.fdopen(os.open(file,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'w', encoding="utf-8") as f:json.dump(context,f,ensure_ascii=False)
                     cmd+=['--context-file',str(file)]
                 cmd.append(job['task'])
-            proc=self.popen(cmd,cwd=str(self.root),env=dict(os.environ,PYTHONUNBUFFERED='1'),stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+            proc=self.popen(cmd,cwd=str(self.root),env=dict(os.environ,PYTHONUNBUFFERED='1',PYTHONIOENCODING='utf-8'),stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding="utf-8",errors="replace")
             with self.lock:
                 job['proc']=proc
                 if job['status']=='stopping':proc.terminate()
