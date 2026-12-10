@@ -11,15 +11,15 @@ def save_record(root,job):
     target=record_path(root,job['info']['id']);target.parent.mkdir(mode=0o700,parents=True,exist_ok=True)
     data={k:job[k] for k in ('info','task','brain','model','attachment_ids','parent_id','status','brain_location','report')}
     temp=target.with_suffix('.tmp')
-    with os.fdopen(os.open(temp,os.O_WRONLY|os.O_CREAT|os.O_TRUNC,0o600),'w') as f:json.dump(data,f)
+    with os.fdopen(os.open(temp,os.O_WRONLY|os.O_CREAT|os.O_TRUNC,0o600),'w', encoding="utf-8") as f:json.dump(data,f)
     os.replace(temp,target)
 def _read(root,run_id):
     if not changes.valid_stamp(run_id):return None
-    try:meta=json.loads(record_path(root,run_id).read_text())
+    try:meta=json.loads(record_path(root,run_id).read_text(encoding="utf-8"))
     except (OSError,ValueError):meta={}
     transcript=Path(root)/'logs'/('transcript-'+run_id+'.json')
     try:
-        messages=json.loads(transcript.read_text())
+        messages=json.loads(transcript.read_text(encoding="utf-8"))
         user=next(m for m in messages if m.get('role')=='user')
         final=next((m.get('content','') for m in reversed(messages) if m.get('role')=='assistant' and m.get('content')),'')
     except (OSError,ValueError,StopIteration,TypeError):
@@ -30,7 +30,7 @@ def _read(root,run_id):
     if not changes.valid_stamp(origin):origin=run_id
     brain=''
     try:
-        with (Path(root)/'logs'/('run-'+run_id+'.log')).open() as f:
+        with (Path(root)/'logs'/('run-'+run_id+'.log')).open(encoding="utf-8") as f:
             for line in f:
                 if 'START ' in line:brain=line.split('START ',1)[1].strip();break
     except OSError:pass

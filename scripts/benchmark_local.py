@@ -29,4 +29,4 @@ else:
         except Exception as error:report['cases'].append({'name':name,'passed':False,'wall_seconds':time.monotonic()-start,'error_type':type(error).__name__})
     report['resident_after']=request(ollama+'/api/ps');report['status']='completed';report['passed']=sum(c['passed'] for c in report['cases'])
 report['memory_note']='Ollama reported model residency, not a measured per-request GPU peak. Unified-memory residency can differ from dashboard VRAM readings.'
-args.output.parent.mkdir(parents=True,exist_ok=True);args.output.write_text(json.dumps(report,indent=2)+'\n');print(json.dumps({k:report[k] for k in ('status','passed') if k in report}))
+args.output.parent.mkdir(parents=True,exist_ok=True);args.output.write_text(json.dumps(report,indent=2)+'\n', encoding="utf-8");print(json.dumps({k:report[k] for k in ('status','passed') if k in report}))

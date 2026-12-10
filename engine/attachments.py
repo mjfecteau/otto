@@ -51,7 +51,7 @@ def store_stream(stream, length, name):
         info = {'id': uid, 'name': name, 'size': length,
                 'mime': mimetypes.guess_type(name)[0] or 'application/octet-stream'}
         fd = os.open(folder / 'info.json', os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-        with os.fdopen(fd, 'w') as output:
+        with os.fdopen(fd, 'w', encoding="utf-8") as output:
             json.dump(info, output)
         return info
     except BaseException:
@@ -67,7 +67,7 @@ def resolve(ids):
             raise ValueError('An attachment reference is invalid. Please attach it again.')
         try:
             folder = ROOT / uid
-            info = json.loads((folder / 'info.json').read_text())
+            info = json.loads((folder / 'info.json').read_text(encoding="utf-8"))
             name = safe_name(info['name'])
             path = (folder / 'files' / name).resolve()
             if not path.is_relative_to(ROOT.resolve()) or not path.is_file():

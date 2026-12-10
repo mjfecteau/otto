@@ -18,7 +18,7 @@ import sys
 
 def main():
     workshop = sys.argv[1]
-    with open(os.path.join(workshop, "spec.json")) as f:
+    with open(os.path.join(workshop, "spec.json"), encoding="utf-8") as f:
         spec = json.load(f)
     smoke = spec.get("smoke") or {}
     tool = smoke.get("tool")

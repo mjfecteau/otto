@@ -25,13 +25,13 @@ from .registry import ForgeError
 
 
 def _load_config(config_path):
-    with open(config_path) as f:
+    with open(config_path, encoding="utf-8") as f:
         return json.load(f)
 
 
 def _save_config(config_path, cfg):
     tmp = config_path + ".tmp"
-    with open(tmp, "w") as f:
+    with open(tmp, "w", encoding="utf-8") as f:
         json.dump(cfg, f, indent=1, sort_keys=True)
     os.replace(tmp, config_path)
 

@@ -10,7 +10,7 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from pypdf import PdfReader
 from pdf2image import convert_from_path
-spec_path=Path(sys.argv[1]);spec=json.loads(spec_path.read_text());folder=spec_path.parent
+spec_path=Path(sys.argv[1]);spec=json.loads(spec_path.read_text(encoding="utf-8"));folder=spec_path.parent
 font=Path(reportlab.__file__).parent/'fonts/Vera.ttf';bold=font.with_name('VeraBd.ttf');pdfmetrics.registerFont(TTFont('OttoPDF',str(font)));pdfmetrics.registerFont(TTFont('OttoPDFBold',str(bold)))
 all_text=spec['title']+' '+''.join(s['heading']+' '+s['body'] for s in spec['sections'])
 for char in all_text:

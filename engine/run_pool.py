@@ -63,8 +63,8 @@ class RunPool:
                 job.update(status='completed',report=brief,brain_location='Built-in reply (no model)');info['started']=datetime.now().strftime('%Y-%m-%d %H:%M:%S')
                 folder=self.root/'logs';folder.mkdir(mode=0o700,exist_ok=True)
                 transcript=folder/('transcript-'+run_id+'.json')
-                with os.fdopen(os.open(transcript,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'w') as f:json.dump([{'role':'user','content':task},{'role':'assistant','content':brief}],f)
-                with os.fdopen(os.open(folder/('run-'+run_id+'.log'),os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'w') as f:f.write('START brain=local model=local-briefing (chat light path)\nROUTE class=conversation tools=0\nSTEP 1 FINAL\n')
+                with os.fdopen(os.open(transcript,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'w', encoding="utf-8") as f:json.dump([{'role':'user','content':task},{'role':'assistant','content':brief}],f)
+                with os.fdopen(os.open(folder/('run-'+run_id+'.log'),os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'w', encoding="utf-8") as f:f.write('START brain=local model=local-briefing (chat light path)\nROUTE class=conversation tools=0\nSTEP 1 FINAL\n')
                 chat_history.save_record(self.root,job)
             else:self._dispatch_locked()
             return {'ok':True,'info':dict(info),'status':job['status']}
@@ -101,7 +101,7 @@ class RunPool:
                     while len(json.dumps(context,ensure_ascii=False).encode())>50000 and len(context)>1:context.pop(0)
                     if len(json.dumps(context,ensure_ascii=False).encode())>50000:context=[{'question':parent['task'][:1000],'answer':(parent['report'] or '')[:2000]}]
                     file=folder/'context.json'
-                    with os.fdopen(os.open(file,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'w') as f:json.dump(context,f,ensure_ascii=False)
+                    with os.fdopen(os.open(file,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'w', encoding="utf-8") as f:json.dump(context,f,ensure_ascii=False)
                     cmd+=['--context-file',str(file)]
                 cmd.append(job['task'])
             proc=self.popen(cmd,cwd=str(self.root),env=dict(os.environ,PYTHONUNBUFFERED='1'),stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)

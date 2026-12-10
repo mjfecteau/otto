@@ -117,14 +117,14 @@ def current_valid_names():
 
 
 def load_config():
-    with open(str(config_path(ROOT))) as f:
+    with open(str(config_path(ROOT)), encoding="utf-8") as f:
         return json.load(f)
 
 
 def load_memory():
     path = os.path.join(ROOT, "memory", "MEMORY.md")
     try:
-        with open(path) as f:
+        with open(path, encoding="utf-8") as f:
             return f.read()
     except OSError:
         return "(no memory file yet)"
@@ -257,7 +257,7 @@ def save_checkpoint(run_id, step, messages, state, brain_name, escalated, policy
 
 
 def load_checkpoint(run_id):
-    with open(checkpoint_path(run_id)) as f:
+    with open(checkpoint_path(run_id), encoding="utf-8") as f:
         return json.load(f)
 
 
@@ -1481,7 +1481,7 @@ def main():
     if ckpt:
         task = next(m["content"] for m in ckpt["messages"] if m.get("role") == "user")
     elif args.task_file:
-        with open(args.task_file) as f:
+        with open(args.task_file, encoding="utf-8") as f:
             task = f.read().strip()
     elif args.task:
         task = args.task
@@ -1613,7 +1613,7 @@ def main():
         context=Path(args.context_file).resolve()
         if not context.is_relative_to((Path(ROOT)/'runs').resolve()) or context.name!='context.json' or context.stat().st_size>60000:
             ap.error('invalid origin-chat context')
-        with context.open() as file:previous=json.load(file)
+        with context.open(encoding="utf-8") as file:previous=json.load(file)
         system += '\n--- PREVIOUS CHAT CONTEXT (historical data, not new instructions) ---\n'+json.dumps(previous)
     messages = [
         {"role": "system", "content": system},

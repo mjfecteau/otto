@@ -72,7 +72,7 @@ def answer(task,root,has_context=False):
     if kind=='motivation':return 'Let’s make the next step small enough to start. Pick one thing that would move today forward and give it ten focused minutes. Tell me what you’re working on, and I’ll help you find that first step.'
     if kind!='self_status':return None
     try:
-        briefing=json.loads((Path(root)/'BUILD-BRIEFING.json').read_text())
+        briefing=json.loads((Path(root)/'BUILD-BRIEFING.json').read_text(encoding="utf-8"))
         verified=[x for x in briefing.get('verified',[]) if isinstance(x,str)]
         pending=[x for x in briefing.get('pending',[]) if isinstance(x,str)]
     except (OSError,ValueError,TypeError):verified=[];pending=[]
@@ -110,7 +110,7 @@ def discussion(task):
     return bool(re.fullmatch(r'(?:(?:we were discussing|we were talking about|earlier we discussed) [^.!?\n]+[.]\s*)?(?:can|could) you (?:help|assist)(?: me)? (?:with (?:it|that|this)|with (?:a |my |the )?[\w -]+ project)\s*\?',task.strip(),re.I))
 
 def context(root):
-    try:return (Path(root)/'BUILD-BRIEFING.json').read_text()
+    try:return (Path(root)/'BUILD-BRIEFING.json').read_text(encoding="utf-8")
     except OSError:return 'No verified build briefing is available. Do not invent one.'
 
 def local_now():
@@ -156,7 +156,7 @@ def basic_chat(task):
 
 def feature_evidence(root):
     try:
-        value=json.loads((Path(root)/'CAPABILITY-EVIDENCE.json').read_text())
+        value=json.loads((Path(root)/'CAPABILITY-EVIDENCE.json').read_text(encoding="utf-8"))
         return value if isinstance(value,dict) else {}
     except (OSError,ValueError,TypeError):return {}
 

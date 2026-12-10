@@ -9,7 +9,7 @@ import re
 
 def load(root):
     try:
-        value=json.loads((Path(root)/'location.json').read_text())
+        value=json.loads((Path(root)/'location.json').read_text(encoding="utf-8"))
         if value.get('source')=='device':
             stamp=datetime.fromisoformat(value['captured_at'])
             if (datetime.now(timezone.utc)-stamp).total_seconds()>86400:
@@ -38,7 +38,7 @@ def save(root, body):
     else:
         raise ValueError('Choose a city or allow approximate location for weather.')
     tmp=path.with_suffix('.tmp');fd=os.open(tmp,os.O_WRONLY|os.O_CREAT|os.O_TRUNC,0o600)
-    with os.fdopen(fd,'w') as stream:json.dump(value,stream)
+    with os.fdopen(fd,'w', encoding="utf-8") as stream:json.dump(value,stream)
     os.replace(tmp,path)
     return {'ok':True,**load(root)}
 

@@ -437,6 +437,19 @@ class AuditedStoreTests(Sandbox):
             self.assertFalse(gate.ask('send_message', {}, TEXT))
             self.assert_no_temps()
 
+    def test_utf8_config_memory_history_and_logs_under_cp1252_default(self):
+        real_open = builtins.open
+        def locale_open(file, mode='r', *args, **kwargs):
+            if 'b' not in mode:
+                if len(args) >= 2:
+                    args = list(args)
+                    if args[1] is None: args[1] = 'cp1252'
+                else:
+                    kwargs.setdefault('encoding', 'cp1252')
+            return real_open(file, mode, *args, **kwargs)
+        with mock.patch('builtins.open', side_effect=locale_open), mock.patch('io.open', side_effect=locale_open):
+            self.test_utf8_readers_logs_and_transcript()
+
     def test_cp1252_default_does_not_affect_file_tools(self):
         # Exercise reads/writes under a cp1252-like default without changing
         # the host locale. The native Windows CI run also disables UTF-8 mode.
@@ -444,7 +457,11 @@ class AuditedStoreTests(Sandbox):
 
         def locale_open(file, mode='r', *args, **kwargs):
             if 'b' not in mode:
-                kwargs.setdefault('encoding', 'cp1252')
+                if len(args) >= 2:
+                    args = list(args)
+                    if args[1] is None: args[1] = 'cp1252'
+                else:
+                    kwargs.setdefault('encoding', 'cp1252')
             return real_open(file, mode, *args, **kwargs)
 
         with mock.patch('builtins.open', side_effect=locale_open):

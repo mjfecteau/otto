@@ -38,7 +38,7 @@ class Registry:
 
     def load(self):
         try:
-            with open(self.path) as f:
+            with open(self.path, encoding="utf-8") as f:
                 data = json.load(f)
         except (OSError, ValueError):
             data = {"version": 1, "tools": {}}
@@ -49,7 +49,7 @@ class Registry:
     def save(self, data):
         os.makedirs(self.root, exist_ok=True)
         tmp = self.path + ".tmp"
-        with open(tmp, "w") as f:
+        with open(tmp, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=1, sort_keys=True)
         os.replace(tmp, self.path)
 

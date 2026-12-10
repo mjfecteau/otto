@@ -22,7 +22,7 @@ def main():
     env=dict(os.environ,PA_HOST='127.0.0.1',PA_PORT=str(port))
     with (data/'launcher.log').open('ab') as log:
         child=subprocess.Popen([sys.executable,str(data/'server.py')],cwd=data,env=env,stdout=log,stderr=log,start_new_session=True)
-    (data/'preview.pid').write_text(str(child.pid))
+    (data/'preview.pid').write_text(str(child.pid), encoding="utf-8")
     for _ in range(100):
         if child.poll() is not None:raise SystemExit('Engine stopped; inspect launcher.log.')
         try:

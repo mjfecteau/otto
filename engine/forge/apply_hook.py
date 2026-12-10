@@ -27,7 +27,7 @@ BLOCK = [
 
 
 def apply(path):
-    with open(path) as f:
+    with open(path, encoding="utf-8") as f:
         text = f.read()
     if MARKER in text:
         return 'already applied'
@@ -39,7 +39,7 @@ def apply(path):
     at = hits[0]
     lines[at + 1:at + 1] = BLOCK
     tmp = path + '.tmp'
-    with open(tmp, 'w') as f:
+    with open(tmp, 'w', encoding="utf-8") as f:
         f.write('\n'.join(lines))
     os.replace(tmp, path)
     return 'applied at line %d' % (at + 2)

@@ -149,7 +149,7 @@ def _append(record):
         parent = os.path.dirname(path)
         if parent:
             os.makedirs(parent, exist_ok=True)
-        with open(path, "a") as f:
+        with open(path, "a", encoding="utf-8") as f:
             f.write(json.dumps(record) + "\n")
     except OSError:
         pass
@@ -242,7 +242,7 @@ def record_image(model, count=1):
 
 def _read_records():
     try:
-        with open(_STATE["log_path"]) as f:
+        with open(_STATE["log_path"], encoding="utf-8") as f:
             lines = f.read().splitlines()
     except OSError:
         return []

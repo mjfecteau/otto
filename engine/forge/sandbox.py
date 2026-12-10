@@ -91,7 +91,7 @@ def _scan_workshop(workshop, capabilities):
             if fname.endswith(".py"):
                 path = os.path.join(base, fname)
                 scanned.append(os.path.relpath(path, workshop))
-                with open(path) as f:
+                with open(path, encoding="utf-8") as f:
                     reasons.extend(
                         "%s: %s" % (scanned[-1], r)
                         for r in fences.scan_code(f.read(), capabilities))
@@ -112,7 +112,7 @@ def verify(registry, workshop_root, name):
     workshop = os.path.join(workshop_root, name)
     spec_path = os.path.join(workshop, "spec.json")
     try:
-        with open(spec_path) as f:
+        with open(spec_path, encoding="utf-8") as f:
             spec = json.load(f)
     except (OSError, ValueError) as e:
         raise ForgeError("cannot read spec.json for %r: %s" % (name, e))
@@ -186,5 +186,5 @@ def _write_report(workshop, spec, record):
         lines.append(check["detail"] or "")
         lines.append("```")
         lines.append("")
-    with open(os.path.join(workshop, "VERIFICATION.md"), "w") as f:
+    with open(os.path.join(workshop, "VERIFICATION.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(lines))

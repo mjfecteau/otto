@@ -11,7 +11,7 @@ MAX_DATA=4*1024*1024
 def _write(path,value):
     path.parent.mkdir(parents=True,mode=0o700,exist_ok=True)
     fd=os.open(path,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
-    with os.fdopen(fd,'w') as stream:json.dump(value,stream,indent=2)
+    with os.fdopen(fd,'w', encoding="utf-8") as stream:json.dump(value,stream,indent=2)
 
 def _id(value):
     if not re.fullmatch(r'[a-f0-9]{24}',str(value)):raise ValueError('Invalid training job ID.')
@@ -37,7 +37,7 @@ def prepare(args):
     path=Path(args.get('dataset_path','')).expanduser().resolve()
     if tools._is_sensitive_path(path) or not path.is_file() or path.is_symlink():raise ValueError('Choose a regular JSONL dataset, not credentials or a directory.')
     if path.stat().st_size>MAX_DATA:raise ValueError('Dataset exceeds 4 MB.')
-    rows=validate_examples(path.read_text());steps=args.get('max_steps',12)
+    rows=validate_examples(path.read_text(encoding="utf-8"));steps=args.get('max_steps',12)
     if isinstance(steps,bool) or not isinstance(steps,int) or not 1<=steps<=100:raise ValueError('Choose 1–100 training steps for this small preset.')
     job_id=uuid.uuid4().hex[:24];job=_job(job_id)
     value={'job_id':job_id,'state':'prepared','model':MODEL,'examples':len(rows),'max_steps':steps,'dataset_sha256':hashlib.sha256(json.dumps(rows,sort_keys=True).encode()).hexdigest(),'created_at':time.time(),'production_changed':False,'transfer_started':False}
@@ -52,18 +52,18 @@ def _remote(op,payload):
     except ValueError:raise ValueError('MSI returned an invalid response. Inspect the existing job before retrying.')
 
 def start(args):
-    job=_job(args.get('job_id'));value=json.loads((job/'job.json').read_text())
+    job=_job(args.get('job_id'));value=json.loads((job/'job.json').read_text(encoding="utf-8"))
     if value['state']!='prepared':return {'ok':False,'error':'This candidate was already submitted. Check its status to avoid duplicate training.'}
-    rows=json.loads((job/'approved-dataset.json').read_text())
+    rows=json.loads((job/'approved-dataset.json').read_text(encoding="utf-8"))
     actual=hashlib.sha256(json.dumps(rows,sort_keys=True).encode()).hexdigest()
     if actual!=value['dataset_sha256']:raise ValueError('Prepared dataset changed; prepare a new reviewed job.')
     result=_remote('start',{'job_id':job.name,'examples':rows,'max_steps':value['max_steps']})
     if result.get('ok'):
-        value.update(state='submitted',transfer_started=True);(job/'job.json').write_text(json.dumps(value,indent=2))
+        value.update(state='submitted',transfer_started=True);(job/'job.json').write_text(json.dumps(value,indent=2), encoding="utf-8")
     return result
 
 def status(args):
-    job=_job(args.get('job_id'));value=json.loads((job/'job.json').read_text())
+    job=_job(args.get('job_id'));value=json.loads((job/'job.json').read_text(encoding="utf-8"))
     if value['state']=='prepared':return {'ok':True,**value}
     return _remote('status',{'job_id':job.name})
 
@@ -71,7 +71,7 @@ def list_jobs(args):
     values=[]
     if JOBS.exists():
         for path in sorted(JOBS.glob('*/job.json')):
-            value=json.loads(path.read_text());values.append({k:value[k] for k in ('job_id','state','model','examples','max_steps')})
+            value=json.loads(path.read_text(encoding="utf-8"));values.append({k:value[k] for k in ('job_id','state','model','examples','max_steps')})
     return {'ok':True,'jobs':values,'note':'Prepared jobs have not been transferred. Use fine_tune_status for the remote state.'}
 
 def cancel(args):return _remote('cancel',{'job_id':_id(args.get('job_id'))})

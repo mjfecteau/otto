@@ -10,7 +10,7 @@ def catalog(refresh=False):
     global _cache,_cached_at
     with _lock:
         if _cache is not None and not refresh and time.time()-_cached_at<300:return _cache
-    cfg=json.loads((config_path(ROOT)).read_text());entries=[];errors=[]
+    cfg=json.loads((config_path(ROOT)).read_text(encoding="utf-8"));entries=[];errors=[]
     def frontier():
         from brains import Brain
         brain=Brain('frontier',cfg['brains']['frontier'])
@@ -38,7 +38,7 @@ def catalog(refresh=False):
 
 def probe(selection):
     from brains import Brain,BrainError
-    cfg=json.loads((config_path(ROOT)).read_text());entry=next((x for x in catalog()['models'] if x['id']==selection),None)
+    cfg=json.loads((config_path(ROOT)).read_text(encoding="utf-8"));entry=next((x for x in catalog()['models'] if x['id']==selection),None)
     if entry is None:return {'ok':False,'error':'Refresh the model list and choose an available model.'}
     brain_cfg=dict(cfg['brains']['frontier'] if entry['brain']=='frontier' else cfg['brains']['local'].get('fallback',{}) if entry['local_source']=='mac' else cfg['brains']['local'])
     brain_cfg.update(model=entry['model'],timeout_secs=20,max_retries=0);brain_cfg.pop('fallback',None)

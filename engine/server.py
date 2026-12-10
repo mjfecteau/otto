@@ -69,7 +69,7 @@ def _display():
     Same code on every machine; the config says which machine this is."""
     name, label = "Otto", socket.gethostname()
     try:
-        with open(str(config_path(ROOT))) as f:
+        with open(str(config_path(ROOT)), encoding="utf-8") as f:
             cfg = json.load(f)
         name = cfg.get("agent_name") or name
         label = cfg.get("machine_label") or label
@@ -97,7 +97,7 @@ _login_lock = threading.Lock()
 def _load_auth():
     """Return the stored password record, or None if no password is set."""
     try:
-        with open(AUTH_FILE) as f:
+        with open(AUTH_FILE, encoding="utf-8") as f:
             rec = json.load(f)
         if rec.get("algo") == "scrypt" and rec.get("salt") and rec.get("hash"):
             return rec
@@ -260,7 +260,7 @@ def frontier_enabled():
     if os.environ.get(FRONTIER_ENV):
         return True
     try:
-        with open(str(config_path(ROOT))) as f:
+        with open(str(config_path(ROOT)), encoding="utf-8") as f:
             fcfg = json.load(f).get("brains", {}).get("frontier", {})
     except Exception:
         return False
@@ -315,7 +315,7 @@ _projects_lock = threading.Lock()
 
 def _load_projects():
     try:
-        with open(PROJECTS_FILE) as f:
+        with open(PROJECTS_FILE, encoding="utf-8") as f:
             store = json.load(f)
         if not isinstance(store, dict):
             raise ValueError("bad store")
@@ -675,7 +675,7 @@ class Handler(BaseHTTPRequestHandler):
             with open(os.path.join(ROOT, "voice.js"), "rb") as stream:
                 self._send(200, stream.read(), "application/javascript; charset=utf-8")
         elif path.startswith("/api/status"):
-            with open(str(config_path(ROOT))) as f:
+            with open(str(config_path(ROOT)), encoding="utf-8") as f:
                 cfg = json.load(f)
             name, label = _display()
             self._send(200, {
@@ -736,7 +736,7 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/api/location":
             self._send(200, location_context.load(ROOT))
         elif path.startswith("/api/spend"):
-            with open(str(config_path(ROOT))) as file:
+            with open(str(config_path(ROOT)), encoding="utf-8") as file:
                 spend_cfg = json.load(file)
             self._send(200, usage_meter.spend_summary(spend_cfg))
         elif path.startswith("/api/pulse"):
@@ -892,7 +892,7 @@ class Handler(BaseHTTPRequestHandler):
         elif path.startswith("/api/run"):
             task = (body.get("task") or "").strip()
             brain = body.get("brain") or "auto"
-            with open(str(config_path(ROOT))) as f:cfg=json.load(f)
+            with open(str(config_path(ROOT)), encoding="utf-8") as f:cfg=json.load(f)
             if not task:
                 self._send(400, {"ok": False, "error": "empty task"})
             elif brain not in ("auto", "local", "frontier"):

@@ -22,7 +22,7 @@ def create_presentation(args):
             if len(str(s.get('notes','')))>4000 or len(str(s.get('source_page','')))>100:raise ValueError('Slide notes/source reference too long.')
         node,module=runtime();uid=secrets.token_hex(16);ROOT.mkdir(mode=0o700,exist_ok=True);folder=ROOT/uid;folder.mkdir(mode=0o700)
         spec={'slides':slides,'source_name':source['name'],'source_attachment_id':source['id']}
-        path=folder/'spec.json';path.write_text(json.dumps(spec));path.chmod(0o600)
+        path=folder/'spec.json';path.write_text(json.dumps(spec), encoding="utf-8");path.chmod(0o600)
         proc=subprocess.run([str(node),str(module),str(path)],capture_output=True,timeout=120)
         if proc.returncode:raise RuntimeError('The renderer failed; no downloadable artifact has been verified.')
         target=folder/'presentation.pptx'
@@ -35,13 +35,13 @@ def create_presentation(args):
         if not all((folder/('slide-'+str(i+1)+'.png')).is_file() for i in range(len(slides))):raise ValueError('Slide rendering incomplete.')
         for p in folder.iterdir():p.chmod(0o600)
         receipt={'id':uid,'name':'presentation.pptx','size':target.stat().st_size,'sha256':hashlib.sha256(target.read_bytes()).hexdigest(),'slide_count':len(slides),'source_attachment_id':source['id'],'checks':{'zip_integrity':True,'xml_parse':True,'slide_count':True,'rendered_all_slides':True},'visual_review':'Not yet reviewed by a person or independent vision verifier.','download_url':'/api/artifacts/'+uid}
-        (folder/'receipt.json').write_text(json.dumps(receipt));(folder/'receipt.json').chmod(0o600)
+        (folder/'receipt.json').write_text(json.dumps(receipt), encoding="utf-8");(folder/'receipt.json').chmod(0o600)
         return dict(receipt,ok=True,verified_artifact=True,path=str(target),notice='The file exists and rendered. This does not certify source accuracy or visual quality. Never claim PowerPoint-app, visual-review, or content checks not actually performed.')
     except Exception as e:return {'ok':False,'error':str(e) if isinstance(e,(ValueError,RuntimeError)) else 'Artifact creation failed ('+type(e).__name__+'). No verified download is available.'}
 
 def resolve_artifact(uid):
     if not re.fullmatch('[0-9a-f]{32}',uid):raise ValueError('Invalid artifact')
-    folder=ROOT/uid;receipt=json.loads((folder/'receipt.json').read_text());name=receipt.get('name','presentation.pptx')
+    folder=ROOT/uid;receipt=json.loads((folder/'receipt.json').read_text(encoding="utf-8"));name=receipt.get('name','presentation.pptx')
     if name not in {'presentation.pptx','paper.docx','document.pdf'}:raise ValueError('Invalid artifact kind')
     p=folder/name
     if folder.is_symlink() or p.is_symlink() or not p.resolve().is_relative_to(ROOT.resolve()):raise ValueError('Invalid artifact')
@@ -97,7 +97,7 @@ def create_paper(args):
         if total>45000 or not citations:raise ValueError('Draft must contain 1–45,000 characters and at least one verified source quotation.')
         python,_=runtime()
         uid=secrets.token_hex(16);ROOT.mkdir(mode=0o700,exist_ok=True);folder=ROOT/uid;folder.mkdir(mode=0o700)
-        spec=dict(args,source_name=source['name']);path=folder/'spec.json';path.write_text(json.dumps(spec));path.chmod(0o600)
+        spec=dict(args,source_name=source['name']);path=folder/'spec.json';path.write_text(json.dumps(spec), encoding="utf-8");path.chmod(0o600)
         run=subprocess.run([str(python),str(Path(__file__).with_name('paper_writer.py')),str(path)],capture_output=True,timeout=180)
         if run.returncode:raise RuntimeError('The Word builder or render checks failed. No verified paper download is available.')
         info=json.loads(run.stdout);target=folder/'paper.docx'
@@ -108,7 +108,7 @@ def create_paper(args):
         for p in folder.rglob('*'):
             if p.is_file():p.chmod(0o600)
         receipt={'id':uid,'name':'paper.docx','size':target.stat().st_size,'sha256':hashlib.sha256(target.read_bytes()).hexdigest(),'page_count':info['pages'],'word_count':word_count,'footnotes':info['footnotes'],'source_attachment_id':source['id'],'checks':{'zip_integrity':True,'xml_parse':True,'native_footnotes':True,'supporting_quotes_present':True,'rendered_all_pages':True},'visual_review':'Pending independent review. Quote presence does not prove every claim is supported.','download_url':'/api/artifacts/'+uid}
-        (folder/'receipt.json').write_text(json.dumps(receipt));(folder/'receipt.json').chmod(0o600)
+        (folder/'receipt.json').write_text(json.dumps(receipt), encoding="utf-8");(folder/'receipt.json').chmod(0o600)
         return dict(receipt,ok=True,verified_artifact=True,path=str(target),notice='Draft only. Structure, rendering and exact source-quote presence are checked. Argument quality, source accuracy, citation locator accuracy and publication suitability require review.')
     except Exception as e:return {'ok':False,'error':str(e) if isinstance(e,(ValueError,RuntimeError)) else 'Paper creation failed ('+type(e).__name__+'). No verified draft is available.'}
 
@@ -132,7 +132,7 @@ def create_pdf(args):
             from attachments import resolve
             resolve([source_id])
         python,_=runtime()
-        uid=secrets.token_hex(16);ROOT.mkdir(mode=0o700,exist_ok=True);folder=ROOT/uid;folder.mkdir(mode=0o700);path=folder/'spec.json';path.write_text(json.dumps(args));path.chmod(0o600)
+        uid=secrets.token_hex(16);ROOT.mkdir(mode=0o700,exist_ok=True);folder=ROOT/uid;folder.mkdir(mode=0o700);path=folder/'spec.json';path.write_text(json.dumps(args), encoding="utf-8");path.chmod(0o600)
         run=subprocess.run([str(python),str(Path(__file__).with_name('pdf_writer.py')),str(path)],capture_output=True,timeout=120)
         if run.returncode:raise RuntimeError('The PDF builder or page-render check failed. No verified PDF download is available.')
         info=json.loads(run.stdout);target=folder/'document.pdf'
@@ -140,7 +140,7 @@ def create_pdf(args):
         receipt={'id':uid,'name':'document.pdf','size':target.stat().st_size,'sha256':hashlib.sha256(target.read_bytes()).hexdigest(),'page_count':info['page_count'],'source_attachment_id':source_id,'checks':{'pdf_parse':True,'readable_page_text':True,'rendered_all_pages':info['rendered_pages']==info['page_count']},'download_url':'/api/artifacts/'+uid,'visual_review':'Independent content and visual review still required.'}
         for p in folder.rglob('*'):
             if p.is_file():p.chmod(0o600)
-        (folder/'receipt.json').write_text(json.dumps(receipt));(folder/'receipt.json').chmod(0o600)
+        (folder/'receipt.json').write_text(json.dumps(receipt), encoding="utf-8");(folder/'receipt.json').chmod(0o600)
         return dict(receipt,ok=True,verified_artifact=True,path=str(target),notice='The PDF exists and every page rendered. This does not certify factual accuracy. Offer the download in chat; do not open it or save an extra copy elsewhere unless the user asks.')
     except Exception as e:return {'ok':False,'error':str(e) if isinstance(e,(ValueError,RuntimeError)) else 'PDF creation failed ('+type(e).__name__+'). No verified download is available.'}
 

@@ -488,7 +488,7 @@ def resolve_api_key(root=None):
         return env
     base = root or os.path.dirname(os.path.abspath(__file__))
     try:
-        with open(os.path.join(base, '.openai-key')) as f:
+        with open(os.path.join(base, '.openai-key'), encoding="utf-8") as f:
             return f.read().strip()
     except OSError:
         return ''

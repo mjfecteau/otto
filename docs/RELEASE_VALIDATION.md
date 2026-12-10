@@ -6,8 +6,8 @@ This source candidate combines the richer Mac chat/document engine, the Mac inte
 
 ## Executed checks
 
-- Root atomic file suite: 32 tests passed on Mac Python 3.13, including encoding/replacement failure injection, exact line endings, restore and permission boundaries.
-- Final engine suites on Mac Python 3.13 and MSI Linux aarch64 Python 3.12: **449 run, 447 passed, 2 credential-dependent checks skipped on each host**. Both skips required an actual configured secret and were not treated as passes. The root 32 file-I/O checks also passed on MSI.
+- Root atomic file suite: 33 tests passed on Mac Python 3.13, including encoding/replacement failure injection, exact line endings, restore and permission boundaries.
+- Final engine suites on Mac Python 3.13 and MSI Linux aarch64 Python 3.12: **449 run, 447 passed, 2 credential-dependent checks skipped on each host**. Both skips required an actual configured secret and were not treated as passes. The final 33 root file-I/O checks also passed on MSI.
 - Actual PPTX, DOCX and PDF generation, independent parse/render, native Word footnotes, source quotes and immutable-download digest checks passed. The first generated slide and Word page were also visually inspected.
 - Real Chromium tests cover history, follow-up origin, concurrent uploads, scroll behavior and recoverable errors.
 - Voice: synthetic provider round trip; real HTTP auth/same-origin/size limits; redacted failures; single-turn concurrency; real Chromium fake-microphone Record/Finish/Send/Discard. No paid provider request or physical microphone was used. Keys remain server-side. Closing a submitted HTTP request does not guarantee immediate provider cancellation; the server bounds the turn separately.
@@ -29,3 +29,9 @@ The Realtime relay follows the [official Realtime guide](https://developers.open
 ## Measured synthetic inference
 
 Model: `mistral-small3.2:24b-instruct-2506-q4_K_M`; declared inference location: rented GB10 via the existing MSI SSH tunnel. **3/3 probes passed** (source grounding, arithmetic, read-file tool planning). Per-request wall times were grounding 20.423 s, arithmetic 17.426 s, read_plan 18.058 s. No proposed tool was executed. Ollama reported 36998437928 bytes of model residency; this is not a measured per-request GPU peak. See [the receipt](receipts/synthetic-inference-20261210.json).
+
+## CI follow-up
+
+GitHub's Windows matrix reproduced a cp1252 decoding failure in a configuration reader after the source integration. Configuration, memory, history and related text I/O now specify UTF-8. A new locale regression exercises that complete read/log/transcript path with cp1252 defaults. The final follow-up passed 33 root checks and 447 engine checks with 2 credential skips on both Mac and MSI.
+
+The synchronized Documents filesystem added `com.apple.FinderInfo` to the earlier loose preview app after its build, invalidating that loose signature. The final stable ZIP was built outside that folder, copied back, extracted into a fresh temporary folder, and its ad-hoc signature and authenticated UI were verified there. Only Finder presentation/resource-fork metadata is cleared in newly generated build output; quarantine and provenance are preserved. The ZIP remains a local Python-dependent development preview, not a notarized distributable.

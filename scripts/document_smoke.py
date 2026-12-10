@@ -19,5 +19,5 @@ for name,fn in cases.items():
   path,receipt=artifacts.resolve_artifact(value['id']);assert hashlib.sha256(path.read_bytes()).hexdigest()==receipt['sha256'];results[name]={k:value[k] for k in ['ok','name','size','sha256','checks','wall_seconds']};results[name]['folder']=str(path.parent)
  else:results[name]=value
  print(json.dumps({'case':name,'result':results[name]}),flush=True)
-(root/'document-smoke-results.json').write_text(json.dumps(results,indent=2)+'\n')
+(root/'document-smoke-results.json').write_text(json.dumps(results,indent=2)+'\n', encoding="utf-8")
 if not all(v.get('ok') for v in results.values()):raise SystemExit(1)

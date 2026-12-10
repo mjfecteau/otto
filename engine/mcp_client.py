@@ -587,7 +587,7 @@ class MCPRegistry:
         from pathlib import Path
         path = Path(cache_path)
         try:
-            data = json.loads(path.read_text())
+            data = json.loads(path.read_text(encoding="utf-8"))
             cached = data.get('servers', {}) if isinstance(data,dict) and data.get('version') == 1 else {}
             if not isinstance(cached,dict):cached={}
         except (OSError,ValueError,TypeError): cached = {}
@@ -628,7 +628,7 @@ class MCPRegistry:
                 import uuid
                 temporary=path.with_name(path.name+'.'+uuid.uuid4().hex+'.tmp')
                 fd=os.open(temporary,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
-                with os.fdopen(fd,'w') as stream:json.dump({'version':1,'servers':entries},stream)
+                with os.fdopen(fd,'w', encoding="utf-8") as stream:json.dump({'version':1,'servers':entries},stream)
                 os.replace(temporary,path)
             except OSError:pass # discovery still works when cache storage fails
         return self.status
@@ -690,7 +690,7 @@ def build_registry(cfg):
 
 if __name__ == "__main__":  # manual smoke: list what the config offers
     here = os.path.dirname(os.path.abspath(__file__))
-    with open(os.path.join(here, "config.json")) as f:
+    with open(os.path.join(here, "config.json"), encoding="utf-8") as f:
         cfg = json.load(f)
     registry = build_registry(cfg)
     status = registry.start_all()

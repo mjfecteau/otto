@@ -55,7 +55,7 @@ def load_records(stamp):
     if not valid_stamp(stamp):
         return []
     try:
-        with open(changes_path(stamp)) as f:
+        with open(changes_path(stamp), encoding="utf-8") as f:
             data = json.load(f)
         recs = data.get("changes")
         return recs if isinstance(recs, list) else []

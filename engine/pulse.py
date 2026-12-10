@@ -121,7 +121,7 @@ def slog(line):
 # ---------------------------------------------------------------- store --
 
 def _lock_acquire():
-    f = open(LOCK_FILE, "a+")
+    f = open(LOCK_FILE, "a+", encoding="utf-8")
     if os.name == "nt":
         import msvcrt
         msvcrt.locking(f.fileno(), msvcrt.LK_LOCK, 1)
@@ -172,7 +172,7 @@ def _new_watcher(url, label, interval_min):
 
 def load_store():
     try:
-        with open(STORE_FILE) as f:
+        with open(STORE_FILE, encoding="utf-8") as f:
             store = json.load(f)
         if not isinstance(store, dict):
             raise ValueError("bad store")
@@ -536,7 +536,7 @@ def frontier_configured():
     if os.environ.get("OPENAI_API_KEY"):
         return True
     try:
-        with open(str(config_path(ROOT))) as f:
+        with open(str(config_path(ROOT)), encoding="utf-8") as f:
             fcfg = json.load(f).get("brains", {}).get("frontier", {})
         return bool(brains.load_api_key(fcfg))
     except Exception:
@@ -559,7 +559,7 @@ def _discover_stamp(before, instruction, proc, timeout=25):
         for name in _run_log_names() - before:
             stamp = name[len("run-"):-len(".log")]
             try:
-                with open(os.path.join(LOG_DIR, name)) as f:
+                with open(os.path.join(LOG_DIR, name), encoding="utf-8") as f:
                     head = f.read(4000)
             except OSError:
                 continue
@@ -580,7 +580,7 @@ def _blocked_from_log(stamp):
         return []
     path = os.path.join(LOG_DIR, "run-%s.log" % stamp)
     try:
-        with open(path) as f:
+        with open(path, encoding="utf-8") as f:
             lines = f.read().splitlines()
     except OSError:
         return []
