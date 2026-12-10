@@ -47,7 +47,8 @@ import model_catalog
 import pulse
 import attachments as attachment_store
 
-ROOT = os.path.dirname(os.path.abspath(__file__))
+from runtime_paths import data_root
+ROOT = str(data_root())
 HOST = os.environ.get("PA_HOST", "127.0.0.1")
 PORT = int(os.environ.get("PA_PORT", "8765"))
 FRONTIER_ENV = "OPENAI_API_KEY"  # matches config.json frontier.api_key_env
@@ -617,6 +618,9 @@ class Handler(BaseHTTPRequestHandler):
     # -- main routes ------------------------------------------------------
 
     def do_GET(self):
+        if urlsplit(self.path).path == '/api/desktop/health':
+            self._send(200, {'application':'Otto','desktop_version':'1.2.0','build':'native-candidate-20261210'})
+            return
         path = urlsplit(self.path).path
         if path == "/login":
             if self._authed():
@@ -659,7 +663,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/" or path.startswith("/index"):
             try:
-                with open(os.path.join(ROOT, "index.html"), "rb") as f:
+                with open(str(__import__("runtime_paths").asset_path("index.html")), "rb") as f:
                     self._send(200, f.read(), "text/html; charset=utf-8")
             except OSError:
                 self._send(500, {"error": "index.html missing"})
@@ -672,7 +676,7 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/api/voice/status":
             self._send(200, voice_relay.status(ROOT))
         elif path == "/voice.js":
-            with open(os.path.join(ROOT, "voice.js"), "rb") as stream:
+            with open(str(__import__("runtime_paths").asset_path("voice.js")), "rb") as stream:
                 self._send(200, stream.read(), "application/javascript; charset=utf-8")
         elif path.startswith("/api/status"):
             with open(str(config_path(ROOT)), encoding="utf-8") as f:

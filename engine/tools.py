@@ -743,7 +743,7 @@ def init_capabilities(cfg, log=None):
         import mcp_client
         registry = mcp_client.build_registry(cfg)
         if registry.servers:
-            status["mcp"] = registry.start_cached(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".mcp-tool-cache.json")) if cfg.get("mcp_lazy_start") else registry.start_all()
+            status["mcp"] = registry.start_cached(os.path.join(str(__import__("runtime_paths").data_root()), ".mcp-tool-cache.json")) if cfg.get("mcp_lazy_start") else registry.start_all()
             approvals = registry.approval_map()
             for definition in registry.tool_defs():
                 name = definition["function"]["name"]
@@ -948,7 +948,7 @@ def _secret_values():
     result: the API key held in .openai-key beside this module (the
     same file brains.load_api_key reads). Loaded lazily, refreshed
     when the file changes, never logged."""
-    path = os.path.join(os.path.dirname(os.path.realpath(__file__)),
+    path = os.path.join(str(__import__("runtime_paths").data_root()),
                         ".openai-key")
     try:
         mtime = os.path.getmtime(path)

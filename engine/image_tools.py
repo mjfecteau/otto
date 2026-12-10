@@ -20,7 +20,8 @@ import urllib.request
 import brains
 import model_registry
 
-_HERE = os.path.dirname(os.path.abspath(__file__))
+from runtime_paths import data_root
+_HERE = str(data_root())
 OUT_DIR = os.path.join(_HERE, "generated-images")
 _PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
 

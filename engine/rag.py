@@ -2,7 +2,8 @@ from configuration import config_path
 """Bounded local retrieval, cited extracts, and optional quote-only generation."""
 import hashlib,json,os,re,sqlite3,stat,time,uuid
 from pathlib import Path
-ROOT=Path(__file__).resolve().parent
+from runtime_paths import data_root
+ROOT=data_root()
 STORE=ROOT/'rag-indexes'
 EXT={'.md','.txt','.html','.css','.js','.py','.jsonl'}
 SKIP={'.git','.ssh','node_modules','venv','.venv','__pycache__','logs','runs','memory','training-jobs','rag-indexes'}
