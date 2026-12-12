@@ -25,7 +25,7 @@ pyinstaller+=['--collect-all','playwright',root/'desktop/macos/native/entry.py']
 app=output/'Otto Candidate.app';contents=app/'Contents';(contents/'MacOS').mkdir(parents=True);(contents/'Resources').mkdir()
 shutil.copytree(stage/'dist/otto-engine',contents/'Resources/engine',symlinks=True)
 run('xcrun','swiftc',root/'desktop/macos/native/Otto.swift','-target',arch+'-apple-macos13.0','-framework','Cocoa','-framework','WebKit','-O','-module-cache-path',stage/'swift-cache','-o',contents/'MacOS/Otto')
-icon=root/'website/icons/Otto.icns'
+icon=root/'website/icons/otto.icns'
 if not icon.is_file():
  source_icon=Path('/Applications/Otto.app/Contents/Resources/Otto.icns')
  if source_icon.is_file():icon=source_icon
