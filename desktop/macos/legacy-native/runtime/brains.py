@@ -17,8 +17,12 @@ import urllib.error
 import urllib.request
 
 
+from model_transport import request_json, TransportError
+
 class BrainError(Exception):
-    pass
+    def __init__(self, message, kind='connection'):
+        super().__init__(message)
+        self.kind = kind
 
 
 def load_api_key(cfg):
@@ -80,24 +84,12 @@ class Brain:
         if tools:
             payload["tools"] = tools
             payload["tool_choice"] = "auto"
-        req = urllib.request.Request(
-            self.base_url + "/chat/completions",
-            data=json.dumps(payload).encode(),
-            headers={
-                "Content-Type": "application/json",
-                "Authorization": "Bearer " + (self.api_key or "none"),
-            },
-            method="POST",
-        )
         try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
-                data = json.loads(resp.read().decode())
-        except urllib.error.HTTPError as e:
-            raise BrainError(
-                "%s: HTTP %s: %s" % (self.name, e.code, e.read().decode()[:300])
-            )
-        except Exception as e:  # connection refused, timeout, bad JSON...
-            raise BrainError("%s: %s" % (self.name, e))
+            data = request_json(self.base_url + "/chat/completions", payload,
+                {"Content-Type":"application/json", "Authorization":"Bearer " + (self.api_key or "none")},
+                timeout=self.timeout, on_retry=getattr(self, 'on_retry', None))
+        except TransportError as error:
+            raise BrainError("%s: %s" % (self.name, error), error.kind) from error
         try:
             return data["choices"][0]["message"]
         except (KeyError, IndexError, TypeError):
@@ -124,24 +116,12 @@ class Brain:
             payload["reasoning"] = {"effort": self.reasoning_effort}
         if tools:
             payload["tools"] = [_responses_tool(t) for t in tools]
-        req = urllib.request.Request(
-            self.base_url + "/responses",
-            data=json.dumps(payload).encode(),
-            headers={
-                "Content-Type": "application/json",
-                "Authorization": "Bearer " + (self.api_key or "none"),
-            },
-            method="POST",
-        )
         try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
-                data = json.loads(resp.read().decode())
-        except urllib.error.HTTPError as e:
-            raise BrainError(
-                "%s: HTTP %s: %s" % (self.name, e.code, e.read().decode()[:300])
-            )
-        except Exception as e:
-            raise BrainError("%s: %s" % (self.name, e))
+            data = request_json(self.base_url + "/responses", payload,
+                {"Content-Type":"application/json", "Authorization":"Bearer " + (self.api_key or "none")},
+                timeout=self.timeout, on_retry=getattr(self, 'on_retry', None))
+        except TransportError as error:
+            raise BrainError("%s: %s" % (self.name, error), error.kind) from error
         text_parts = []
         calls = []
         for item in data.get("output") or []:

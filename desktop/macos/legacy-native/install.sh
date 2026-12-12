@@ -33,7 +33,7 @@ echo "Python: $PY ($($PY --version 2>&1))"
 # --- files ---------------------------------------------------------------
 [ ! -f "$DEST/server.py" ] || { echo "Existing install: open Otto.app to apply the version-checked update."; exit 1; }
 mkdir -p "$DEST"
-for f in agent.py brains.py tools.py approvals.py changes.py pulse.py server.py index.html conversation.py legacy_completion.py task_recovery.py file_io.py; do
+for f in agent.py brains.py tools.py approvals.py changes.py pulse.py server.py index.html conversation.py legacy_completion.py task_recovery.py file_io.py session_context.py model_transport.py; do
   cp "$SRC/$f" "$DEST/$f"
 done
 mkdir -p "$DEST/memory/notes" "$DEST/tasks" "$DEST/logs"

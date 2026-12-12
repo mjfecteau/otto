@@ -95,9 +95,19 @@ final class OttoApp: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUI
         guard FileManager.default.isExecutableFile(atPath: python.path),
               let updater = Bundle.main.url(forResource: "update_engine", withExtension: "py", subdirectory: "Otto-Mac") else { return }
         let p = Process(); p.executableURL = python; p.arguments = [updater.path]
-        let errors = Pipe(); p.standardError = errors; p.standardOutput = FileHandle.nullDevice
+        let errors = Pipe(); let output = Pipe(); p.standardError = errors; p.standardOutput = output
         do {
-            try p.run(); p.waitUntilExit()
+            try p.run()
+            let result = output.fileHandleForReading.readDataToEndOfFile()
+            p.waitUntilExit()
+            if p.terminationStatus == 0,
+               let info = try? JSONSerialization.jsonObject(with: result) as? [String: Any],
+               info["restart_required"] as? Bool == true {
+                let restart = Process(); restart.executableURL = URL(fileURLWithPath: "/bin/launchctl")
+                restart.arguments = ["kickstart", "-k", "gui/\(getuid())/com.matthew.otto"]
+                restart.standardOutput = FileHandle.nullDevice; restart.standardError = FileHandle.nullDevice
+                try restart.run(); restart.waitUntilExit()
+            }
             if p.terminationStatus != 0 {
                 let alert = NSAlert(); alert.messageText = "Otto kept your existing engine"
                 alert.informativeText = "The bundled code update could not be applied safely. Your account, settings and chats have been preserved. See the update instructions before trying again."

@@ -515,6 +515,7 @@ body{font-size:14px;letter-spacing:-.012em}button,input,textarea,select{-webkit-
         </div>
 
         <div id="paneLive" hidden>
+          <div id="liveContext"></div>
           <div class="user-row"><div class="user-bubble" id="liveTask"></div></div>
           <div id="stepsBlock">
             <button id="stepsHead" class="open" aria-expanded="true">
@@ -536,6 +537,7 @@ body{font-size:14px;letter-spacing:-.012em}button,input,textarea,select{-webkit-
         </div>
 
         <div id="paneHist" hidden>
+          <div id="histContext"></div>
           <div class="user-row"><div class="user-bubble" id="histTask"></div></div>
           <div id="histReport" class="md"></div>
           <div id="histChanges"></div>
@@ -641,6 +643,7 @@ const liveReportEl = $('liveReport'), histReportEl = $('histReport');
 let since = 0, polling = null, feedStarted = false;
 let view = 'new';              // 'new' | 'live' | a history stamp
 let activeStamp = null;
+let chatParent = null;
 let liveShownFor = null;       // run_info.started we already surfaced
 let runStartedAt = null;       // ms epoch, for the "Worked for Xs" line
 let histItems = [];            // last /api/history payload
@@ -751,6 +754,11 @@ function updateAvatar(has) {
 async function refreshStatus() {
   try {
     const s = await (await fetch('/api/status')).json();
+    const inference = $('inferenceLocation');
+    if (inference) {
+      const choice = document.querySelector('input[name=brain]:checked')?.value;
+      inference.textContent = choice === 'local' && s.inference_location && s.inference_location !== 'not verified' ? 'Local model: ' + s.inference_location : 'App on your Mac';
+    }
     if (s.machine_label) {
       $('brandSub').textContent = s.machine_label;
       document.title = (s.agent_name || 'Otto') + ' — ' + s.machine_label;
@@ -769,6 +777,8 @@ async function refreshStatus() {
     if (s.running && view === 'new' && s.run_info && liveShownFor !== s.run_info.started) {
       liveShownFor = s.run_info.started;
       runStartedAt = parseStarted(s.run_info.started) || Date.now();
+      chatParent = s.run_info.parent_run || null;
+      contextFor(chatParent).then(messages => { if (view === 'live') renderContext($('liveContext'), messages); }).catch(error => { $('err').textContent = error.message; });
       enterLiveView(s.run_info.task || '');
     }
   } catch (e) { /* server busy; try again next tick */ }
@@ -872,7 +882,35 @@ function folderMenu(btn, p) {
   ]);
 }
 
+function renderContext(target, messages) {
+  target.replaceChildren();
+  for (const message of messages) {
+    const row = document.createElement('div');
+    if (message.role === 'user') {
+      row.className = 'user-row';
+      const bubble = document.createElement('div'); bubble.className = 'user-bubble';
+      bubble.textContent = message.content; row.appendChild(bubble);
+    } else {
+      row.className = 'md'; setReportInto(row, message.content);
+    }
+    target.appendChild(row);
+  }
+}
+async function contextFor(stamp) {
+  if (!stamp) return [];
+  const response = await fetch('/api/chat/context?stamp=' + encodeURIComponent(stamp));
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || 'The selected chat could not be loaded.');
+  return data.messages;
+}
 function openTask(it) {
+  chatParent = it.stamp;
+  $('histContext').replaceChildren();
+  contextFor(it.stamp).then(messages => {
+    if (chatParent !== it.stamp || view !== it.stamp) return;
+    const lastUser = messages.map(m => m.role).lastIndexOf('user');
+    renderContext($('histContext'), messages.slice(0, Math.max(0, lastUser)));
+  }).catch(error => { if (chatParent === it.stamp) $('err').textContent = error.message; });
   view = it.stamp; activeStamp = it.stamp; applyActive();
   $('histTask').textContent = it.task;
   setTitle((it.task || '').replace(/\n/g, ' ').slice(0, 140));
@@ -1231,6 +1269,8 @@ function humanStep(body) {
   if (/^TASK:/.test(b)) return null;
   if (/^END\s+transcript=/.test(b)) return null;
   if (/Traceback|^\s*File\s+"|^\//.test(b)) return null;
+  if (/^CONTEXT /.test(b)) return null;
+  if (/^RECONNECT /.test(b)) return {label:'Reconnecting to the model', dim:true};
   /* known engine events, in plain words */
   let m = b.match(/^STEP\s+\d+\s+TOOL\s+(\w+)\b/);
   if (m) {
@@ -1294,12 +1334,12 @@ function startPolling() {
         clearInterval(polling); polling = null;
         setStepsDone();
         setReportInto(liveReportEl, r.report);
-        if (view === 'new') { view = 'live'; showPane('live'); }
+        if (r.info && r.info.failed) $('stepsLabel').textContent = 'Couldn’t finish';
+
         refreshStatus();
         await loadHistory();
         // Highlight the run that just finished (newest entry).
-        const first = document.querySelector('#history .hist');
-        if (first && view === 'live') { activeStamp = first.dataset.stamp; applyActive(); }
+        if (r.info && r.info.stamp && view === 'live') { activeStamp = r.info.stamp; chatParent = activeStamp; applyActive(); }
         if (activeStamp) loadChanges(activeStamp, $('liveChanges'));
       }
     } catch (e) {}
@@ -1670,6 +1710,7 @@ async function runTask() {
     return;
   }
   const brain = document.querySelector('input[name=brain]:checked').value;
+  const parentRun = chatParent;
   err.textContent = '';
   sending = true;
   /* Capture, clear, refocus — immediately. The thread renders from the
@@ -1692,11 +1733,13 @@ async function runTask() {
   };
   let res;
   try {
+    const context = await contextFor(parentRun);
+    renderContext($('liveContext'), context);
     res = await (await fetch('/api/run', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ task, brain })
+      body: JSON.stringify({ task, brain, parent_run: parentRun })
     })).json();
-  } catch (e) { fail('could not reach the server'); return; }
+  } catch (e) { fail(e.message || 'Could not reach Otto.'); return; }
   if (!res.ok) { fail(res.error || 'could not start'); return; }
   liveShownFor = res.info ? res.info.started : null;
   runStartedAt = (res.info && parseStarted(res.info.started)) || Date.now();
@@ -1707,7 +1750,8 @@ async function runTask() {
 $('run').onclick = runTask;
 $('stop').onclick = async () => { await fetch('/api/run/stop', { method: 'POST' }); };
 function newTaskView() {
-  view = 'new'; activeStamp = null; applyActive();
+  view = 'new'; activeStamp = null; chatParent = null; applyActive();
+  $('liveContext').replaceChildren(); $('histContext').replaceChildren();
   $('err').textContent = '';
   $('histChanges').innerHTML = '';
   $('liveChanges').innerHTML = '';
@@ -1737,7 +1781,7 @@ $('task').focus();
   const title = document.getElementById('topTitle');
   const crumb = document.createElement('span'); crumb.className = 'top-identity'; crumb.textContent = 'Otto';
   title.before(crumb);
-  const status = document.createElement('span'); status.className = 'desktop-status'; status.textContent = 'On your Mac';
+  const status = document.createElement('span'); status.className = 'desktop-status'; status.id = 'inferenceLocation'; status.textContent = 'App on your Mac';
   document.getElementById('topbar').append(status);
   document.title = 'Otto';
   const newButton = document.getElementById('newTask');

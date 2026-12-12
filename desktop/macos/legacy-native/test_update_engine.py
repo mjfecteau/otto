@@ -12,10 +12,10 @@ class UpdateTests(unittest.TestCase):
  def tearDown(self):self.tmp.cleanup()
  def save(self):(self.payload/'update-manifest.json').write_text(json.dumps(self.manifest))
  def test_update_preserves_private_files_and_is_idempotent(self):
-  r=u.update(self.payload,self.dest);self.assertEqual(set(r['changed']),u.FILES)
+  r=u.update(self.payload,self.dest);self.assertEqual(set(r['changed']),u.FILES);self.assertTrue(r['restart_required'])
   self.assertEqual((self.dest/'auth.json').read_text(),'private-account');self.assertEqual((self.dest/'config.json').read_text(),'private-settings');self.assertEqual((self.dest/'chats/history.json').read_text(),'preserved history')
   for name in u.FILES:self.assertEqual((Path(r['backup'])/name).read_text(),'old '+name)
-  self.assertEqual(u.update(self.payload,self.dest)['changed'],[])
+  self.assertEqual(u.update(self.payload,self.dest)['changed'],[]);self.assertFalse(u.update(self.payload,self.dest)['restart_required'])
  def test_modified_source_refuses_entire_update(self):
   (self.dest/'agent.py').write_text('custom source')
   with self.assertRaises(ValueError):u.update(self.payload,self.dest)

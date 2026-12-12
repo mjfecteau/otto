@@ -40,3 +40,13 @@ jobs:
         with:
           name: synthetic-document-smoke
           path: build/document-smoke/document-smoke-results.json
+
+  legacy-mac-harness:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m unittest discover -s desktop/macos/legacy-native/tests -v
+      - run: python desktop/macos/legacy-native/test_update_engine.py

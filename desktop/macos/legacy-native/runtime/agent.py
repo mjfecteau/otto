@@ -37,6 +37,8 @@ import tools as toolmod
 import conversation
 from legacy_completion import CompletionChecks, text_tool_call
 from task_recovery import RecoveryState
+from session_context import load_context, effective_task, reserve_log, contextual_messages
+from model_transport import user_error
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 
@@ -58,11 +60,9 @@ def load_memory():
 class Logger:
     def __init__(self):
         os.makedirs(os.path.join(ROOT, "logs"), exist_ok=True)
-        stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-        self.stamp = stamp
-        self.log_path = os.path.join(ROOT, "logs", "run-%s.log" % stamp)
-        self.transcript_path = os.path.join(ROOT, "logs", "transcript-%s.json" % stamp)
-        self.f = open(self.log_path, "a")
+        self.stamp, path, self.f = reserve_log(os.path.join(ROOT, "logs"))
+        self.log_path = str(path)
+        self.transcript_path = os.path.join(ROOT, "logs", "transcript-" + self.stamp + ".json")
 
     def log(self, line):
         entry = "%s  %s" % (datetime.now().strftime("%H:%M:%S"), line)
@@ -71,7 +71,8 @@ class Logger:
         self.f.flush()
 
     def save_transcript(self, messages):
-        with open(self.transcript_path, "w") as f:
+        fd = os.open(self.transcript_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
             json.dump(messages, f, indent=1)
 
 
@@ -172,6 +173,7 @@ def main():
     ap.add_argument("--brain", choices=["local", "frontier"], help="force a brain")
     ap.add_argument("--model", help="override the chosen brain's model")
     ap.add_argument("--max-steps", type=int, help="override the step cap")
+    ap.add_argument("--parent-run", help="continue this selected saved chat")
     args = ap.parse_args()
 
     if args.task_file:
@@ -184,8 +186,11 @@ def main():
 
     os.chdir(ROOT)  # relative paths in tasks resolve inside the agent home
     cfg = load_config()
+    try:prior = load_context(ROOT, args.parent_run)
+    except ValueError as error:ap.error(str(error))
+    requested_task = effective_task(task, prior)
     # Whole social turns are answered without a model or tool initialization.
-    brief = conversation.answer(task, ROOT) if conversation.category(task) in {
+    brief = conversation.answer(task, ROOT) if not prior and conversation.category(task) in {
         'greeting', 'courtesy', 'identity', 'today', 'president_country'
     } else None
     if brief:
@@ -198,7 +203,7 @@ def main():
         log.log('END transcript='+os.path.basename(log.transcript_path))
         print('\n=== AGENT ===\n'+brief)
         return 0
-    chat_only = args.tag != 'private' and conversation.basic_chat(task)
+    chat_only = args.tag != 'private' and conversation.basic_chat(requested_task)
     chat_tools = [] if chat_only else toolmod.TOOL_DEFS
     brains = {name: Brain(name, bcfg) for name, bcfg in cfg["brains"].items()}
     if args.brain == "frontier" and not brains["frontier"].enabled:
@@ -217,6 +222,8 @@ def main():
     max_steps = args.max_steps or cfg.get("max_steps", 25)
 
     log = Logger()
+    for configured in brains.values():
+        configured.on_retry = lambda attempt, detail: log.log("RECONNECT attempt=%d: %s" % (attempt, detail))
     changes.begin(log.stamp)  # record this run's file edits (changes.py)
     log.log("START brain=%s model=%s (%s)" % (brain_name, brain.model, why))
     log.log("TASK: %s" % task.replace("\n", " ")[:200])
@@ -256,10 +263,9 @@ def main():
     if chat_only:
         system = conversation.chat_system()+'\n--- MEMORY (reference data) ---\n'+load_memory()
         log.log('ROUTE class=conversation tools=0 source=basic-chat')
-    messages = [
-        {"role": "system", "content": system},
-        {"role": "user", "content": task},
-    ]
+    messages = [{"role": "system", "content": system}] + prior + [{"role": "user", "content": task}]
+    if prior:
+        log.log("CONTEXT selected=%s messages=%d" % (args.parent_run, len(prior)))
 
     failures = {}       # signature -> consecutive failure count
     escalated = False
@@ -267,7 +273,7 @@ def main():
     # Auto-mode responsiveness guard: active only when the router chose
     # the brain (no --brain) and the run is currently on the local
     # brain. Explicit --brain local/frontier runs are never guarded.
-    auto_mode = args.brain is None and not chat_only
+    auto_mode = args.brain is None and not chat_only and args.tag != 'private'
     try:
         auto_timeout = float(cfg.get("auto_local_timeout_s", 20))
     except (TypeError, ValueError):
@@ -278,12 +284,13 @@ def main():
     chat_retries = 0
     completion_repairs = 0
     empty_repairs = 0
-    completion = CompletionChecks(task, execution_requested=conversation.action_request(task))
-    recovery = RecoveryState(enabled=conversation.action_request(task) and not chat_only)
+    completion = CompletionChecks(requested_task, execution_requested=conversation.action_request(requested_task))
+    recovery = RecoveryState(enabled=conversation.action_request(requested_task) and not chat_only)
+    brain_failed = False
     for step in range(1, max_steps + 1):
         try:
             if auto_mode and brain_name == "local" and auto_timeout:
-                t, box = _start_chat(brain, messages, chat_tools)
+                t, box = _start_chat(brain, contextual_messages(messages, cfg, brain_name, brain.model), chat_tools)
                 t.join(auto_timeout)
                 if not t.is_alive():
                     msg = _finish_chat(t, box)
@@ -302,7 +309,7 @@ def main():
                     log.log("ESCALATION: local brain did not answer "
                             "within %gs -> switching to frontier (%s)"
                             % (auto_timeout, brain.model))
-                    msg = brain.chat(messages, chat_tools)
+                    msg = brain.chat(contextual_messages(messages, cfg, brain_name, brain.model), chat_tools)
                 else:
                     # No frontier to switch to: keep waiting on the
                     # local call, exactly as an unguarded run would.
@@ -313,9 +320,12 @@ def main():
                                 "staying local and waiting" % auto_timeout)
                     msg = _finish_chat(t, box)
             else:
-                msg = brain.chat(messages, chat_tools)
+                msg = brain.chat(contextual_messages(messages, cfg, brain_name, brain.model), chat_tools)
         except BrainError as e:
             log.log("STEP %d BRAIN ERROR: %s" % (step, e))
+            brain_failed = True
+            final = user_error(e)
+            messages.append({"role":"assistant","content":final})
             break
         # A model cannot reintroduce tools into a conversational route.
         if chat_only and (msg.get('tool_calls') or fallback_tool_call(msg.get('content'))):
@@ -416,7 +426,7 @@ def main():
     log.log("END transcript=%s" % os.path.basename(log.transcript_path))
     if final:
         print("\n=== AGENT ===\n" + final)
-    return 0
+    return 1 if brain_failed else 0
 
 
 if __name__ == "__main__":
