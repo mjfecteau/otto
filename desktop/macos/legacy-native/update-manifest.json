@@ -1,0 +1,36 @@
+{
+  "agent.py": {
+    "sha256": "d481aab4de4b38586369cc96f42bac09b0d72fca8b6fab910ab838ada6b6a708",
+    "accepted": [
+      "6c9abe7ec7ee340d5da0c0557a8ce35fe6935ad57c9340aca8a95d9f5cf64615",
+      "86212b822786b3fb68a408b58ddc92d0e1840e28b52e4d47c8824bb6d2fd984e"
+    ]
+  },
+  "tools.py": {
+    "sha256": "2e00c9dcc86cf5a243db99428b998089a37dd1ebbfdf7d1372358b1ebd38c0b8",
+    "accepted": [
+      "74e5a273656a4587049aebb732202af405d27050c8a5be25d9140297e8c3b22f",
+      "c42e6c643165414b90628c523e83234c0703fd498c4f7f465b6f20a92a1a7841"
+    ]
+  },
+  "conversation.py": {
+    "sha256": "0d8ce4e7ce778d283f26e90fa1d50bffa7814ceebf94a7478fa8da03beeee067",
+    "accepted": [
+      "0d8ce4e7ce778d283f26e90fa1d50bffa7814ceebf94a7478fa8da03beeee067"
+    ]
+  },
+  "legacy_completion.py": {
+    "sha256": "cd2b149397de1116ffc3b28af0812b6e6517910695cbaf598595c76140643f2c",
+    "accepted": [
+      "4fbed46e142e5a1b53dba9d3552ae06ea1545159c2fb73db3f6517de2b0c630c"
+    ]
+  },
+  "file_io.py": {
+    "sha256": "53ee6582da8500ad13f6c79238ab948dbbe8b3162d4f75be4343c88ca7d82a52",
+    "accepted": []
+  },
+  "task_recovery.py": {
+    "sha256": "18f6287da0cf3c61a61884b941a230a3477e98653324ccda2e2900bfe10062f1",
+    "accepted": []
+  }
+}

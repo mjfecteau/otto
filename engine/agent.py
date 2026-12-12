@@ -1070,14 +1070,7 @@ def run_loop(messages, state, brain_state, brains, args, gate, log,
         messages.append({'role':'assistant','content':final});log.log('STEP 1 FINAL (%d chars)'%len(final))
         return final
     if information_only and not needs_live and not inventory_requested:
-        chat_identity=('You are Otto, Matthew’s assistant. Speak warmly and directly as I/me. Do not impersonate Matthew. '
-                       'This is a conversational or explanatory turn. Answer the user directly in chat. No tools, plans, emails, filesystem actions or task-execution reports are requested. '
-                       'Never invent completed work, approval refusals, private account access, health checks or references. '
-                       'Otto saves conversation history locally; never claim these app chats are ephemeral or automatically forgotten. No document or task completion is implied by saved chat history. '
-                       'The current user message is the task and may itself contain source text to summarize, rewrite or use in a draft. Complete that task directly; no prior conversation is required for supplied text. '
-                       'For questions specifically about earlier work, use actual origin-chat evidence; if absent, say so. '
-                       'Use the supplied verified briefing for capabilities, distinguishing unfinished work. '
-                       'Today is '+conversation.local_now().strftime('%A %Y-%m-%d')+'.')
+        chat_identity=conversation.chat_system()
         for message in messages:
             if message.get('role')=='system':
                 old=str(message.get('content',''))
