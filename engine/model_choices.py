@@ -29,7 +29,7 @@ def frontier_models(cfg):
         if entry.get('role')=='realtime-reserved':continue
         model=entry.get('model')
         if isinstance(model,str) and model:models.add(model)
-    if not models:models={'gpt-6.2-sol','gpt-6.2-astra'}
+    if not models:models={'gpt-6.2-sol','gpt-6.3-astra','gpt-6.2-astra'}
     return models
 
 def valid_override(cfg,brain,model):

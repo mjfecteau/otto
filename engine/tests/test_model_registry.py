@@ -34,7 +34,8 @@ class RegistryConfigTests(unittest.TestCase):
     def test_staging_config_registers_the_full_project_set(self):
         models = {e["model"] for e in model_registry.entries(staging_cfg())}
         self.assertEqual(models, {
-            "gpt-6.2-sol", "gpt-6.2-astra", "gpt-6.2-sol-healthcare",
+            "gpt-6.2-sol", "gpt-6.3-astra", "gpt-6.2-astra",
+            "gpt-6.2-sol-healthcare", "gpt-6.3-astra-healthcare",
             "gpt-6.2-astra-healthcare", "gpt-6.1-terra", "gpt-live-1.1"})
 
     def test_roles(self):
@@ -42,13 +43,15 @@ class RegistryConfigTests(unittest.TestCase):
         self.assertEqual(model_registry.by_role(cfg, "everyday")["model"],
                          "gpt-6.2-sol")
         self.assertEqual(model_registry.by_role(cfg, "hard")["model"],
-                         "gpt-6.2-astra")
+                         "gpt-6.3-astra")
         self.assertEqual(model_registry.by_role(cfg, "light")["model"],
                          "gpt-6.1-terra")
         specialists = [e["model"] for e in model_registry.entries(cfg)
                        if e["role"] == "specialist"]
         self.assertEqual(sorted(specialists),
-                         ["gpt-6.2-astra-healthcare", "gpt-6.2-sol-healthcare"])
+                         ["gpt-6.2-astra", "gpt-6.2-astra-healthcare",
+                          "gpt-6.2-sol-healthcare",
+                          "gpt-6.3-astra-healthcare"])
         self.assertEqual(model_registry.by_role(cfg, "realtime-reserved")["model"],
                          "gpt-live-1.1")
 

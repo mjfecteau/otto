@@ -339,7 +339,7 @@ def frontier_model_names(cfg):
         if isinstance(entry, dict) and entry.get("model"):
             names.add(entry["model"])
     if not names:
-        names = {"gpt-6.2-sol", "gpt-6.2-astra"}
+        names = {"gpt-6.2-sol", "gpt-6.3-astra", "gpt-6.2-astra"}
     return names
 
 

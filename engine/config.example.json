@@ -21,9 +21,15 @@
     },
     {
       "id": "astra",
-      "model": "gpt-6.2-astra",
+      "model": "gpt-6.3-astra",
       "notes": "Hard-task tier; mirrors brains.frontier.model_hard.",
       "role": "hard"
+    },
+    {
+      "id": "astra-6.2",
+      "model": "gpt-6.2-astra",
+      "role": "specialist",
+      "notes": "Previous hard-task tier; selectable on request."
     },
     {
       "id": "terra",
@@ -39,9 +45,15 @@
     },
     {
       "id": "astra-healthcare",
-      "model": "gpt-6.2-astra-healthcare",
+      "model": "gpt-6.3-astra-healthcare",
       "notes": "Healthcare-tuned Astra variant; selectable via --frontier-role, never a default.",
       "role": "specialist"
+    },
+    {
+      "id": "astra-6.2-healthcare",
+      "model": "gpt-6.2-astra-healthcare",
+      "role": "specialist",
+      "notes": "Previous healthcare variant; selectable on request."
     },
     {
       "id": "live",
@@ -94,6 +106,16 @@
           "cached_input_per_1m": 0.2,
           "input_per_1m": 2.0,
           "output_per_1m": 12.0
+        },
+        "gpt-6.3-astra": {
+          "cached_input_per_1m": 0.5,
+          "input_per_1m": 5.0,
+          "output_per_1m": 20.0
+        },
+        "gpt-6.3-astra-healthcare": {
+          "cached_input_per_1m": 0.5,
+          "input_per_1m": 5.0,
+          "output_per_1m": 20.0
         }
       }
     },
@@ -120,7 +142,7 @@
     "frontier": {
       "base_url": "https://api.openai.com/v1",
       "model": "gpt-6.2-sol",
-      "model_hard": "gpt-6.2-astra",
+      "model_hard": "gpt-6.3-astra",
       "api_style": "responses",
       "api_key_env": "OPENAI_API_KEY",
       "api_key_file": ".openai-key",

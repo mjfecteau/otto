@@ -53,7 +53,7 @@ class ScriptBrain:
         self.responses = list(responses)
         self.name = name
         self.model = model or (name + '-model')
-        self.model_hard = 'gpt-6.2-astra'
+        self.model_hard = 'gpt-6.3-astra'
         self.enabled = enabled
         self.calls = []
         self.delay = delay
@@ -159,7 +159,7 @@ class SolDefaultPolicyTests(unittest.TestCase):
         selected = agent.apply_model_selection(
             cfg, {'local': ScriptBrain(), 'frontier': frontier},
             'frontier', args, None, 'Hard task.')
-        self.assertEqual(selected.model, 'gpt-6.2-astra')
+        self.assertEqual(selected.model, 'gpt-6.3-astra')
         name, _ = agent.pick_brain(cfg, brains(), 'routine', None,
                                    task_class='live-data')
         self.assertEqual(name, 'frontier')
@@ -177,7 +177,8 @@ class SolDefaultPolicyTests(unittest.TestCase):
 
     def test_explicit_frontier_model_override_validation(self):
         cfg = example_cfg()
-        for model in ('gpt-6.2-sol', 'gpt-6.2-astra', 'gpt-6.1-terra'):
+        for model in ('gpt-6.2-sol', 'gpt-6.3-astra', 'gpt-6.2-astra',
+                      'gpt-6.1-terra'):
             self.assertTrue(
                 model_choices.valid_override(cfg, 'frontier', model), model)
         self.assertFalse(model_choices.valid_override(
