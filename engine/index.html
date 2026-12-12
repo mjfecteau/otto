@@ -665,6 +665,7 @@ body{font-size:14px;letter-spacing:-.012em}button,input,textarea,select{-webkit-
                 <div id="localModelWrap" style="padding:10px 14px;border-top:1px solid var(--line)" hidden><label for="localModel" style="font-size:12px">Local model</label><select id="localModel" style="display:block;width:100%;margin-top:6px;font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--text)"></select><small id="localModelHelp" style="display:block;line-height:1.5;margin-top:6px"></small></div>
               </div>
             </div>
+            <button id="privateToggle" type="button" aria-pressed="false" title="Private: keep this task on the local brain; never sent to an API" style="background:transparent;font-size:12px;font-weight:400;color:var(--sub);border:1px solid var(--line);border-radius:999px;padding:4px 10px;cursor:pointer">Private</button>
             <span id="spend-chip" title="Estimated frontier spend">Today: $0.00</span>
             <script>
             async function refreshSpend(){try{
@@ -1590,9 +1591,9 @@ function refreshModelChoices(choices,defaultModel){
 }
 $('localModel').onchange=()=>{setBrain('local');refreshModelChoices(localModelChoices,defaultLocalModel);};
 const BRAIN_CHOICES = {
-  auto: { label: 'Auto', model: 'Otto picks the brain', desc: 'Routes each task to an appropriate brain. Local-only work stays on configured Local endpoints; verify their data boundary.' },
+  auto: { label: 'Auto', model: 'Otto picks the brain', desc: 'Nonprivate tasks use GPT-6.2 Sol. Private-tagged or sensitive work stays on the local brain and is never sent to an API.' },
   local: { label: 'Local', model: 'Mistral Small 3.2', desc: 'Uses your configured Ollama endpoint and fallback. Processing location and rental costs depend on your setup.' },
-  sol: { label: 'Sol', model: 'GPT-6.2 Sol', desc: 'The frontier brain — the everyday step up for hard tasks.' },
+  sol: { label: 'Sol', model: 'GPT-6.2 Sol', desc: 'The frontier everyday brain — the Auto default for nonprivate tasks.' },
   astra: { label: 'Astra', model: 'GPT-6.2 Astra', desc: 'The smartest brain, for the hardest tasks.' }
 };
 const BRAIN_ORDER = ['auto', 'local', 'sol', 'astra'];
@@ -1601,6 +1602,15 @@ try { brainChoice = localStorage.getItem('otto-brain') || 'auto'; } catch (e) {}
 if (brainChoice === 'frontier') brainChoice = 'sol';
 if (!BRAIN_CHOICES[brainChoice]) brainChoice = 'auto';
 let frontierOn = true;
+let privateOn = false;
+$('privateToggle').onclick = () => {
+  privateOn = !privateOn;
+  const b = $('privateToggle');
+  b.setAttribute('aria-pressed', String(privateOn));
+  b.style.background = privateOn ? 'var(--hover)' : 'transparent';
+  b.style.color = privateOn ? 'var(--text)' : 'var(--sub)';
+  b.style.fontWeight = privateOn ? '600' : '400';
+};
 function brainPayload() {
   if (brainChoice === 'local') return { brain: 'local', model: $('localModel').value || null };
   if (brainChoice === 'sol') return { brain: 'frontier', model: 'gpt-6.2-sol' };
@@ -2041,7 +2051,7 @@ async function runTask() {
   let res;
   try {res=await(await fetch('/api/run',{
     method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({task,brain,model:selectedBrain.model,local_source:selectedBrain.local_source,attachments:selectedAttachments.map(f=>f.id),parent_id:parent,project_id:project})
+    body:JSON.stringify({task,brain,model:selectedBrain.model,local_source:selectedBrain.local_source,tag:privateOn?'private':undefined,attachments:selectedAttachments.map(f=>f.id),parent_id:parent,project_id:project})
   })).json();}catch(e){fail('Could not reach the server. Your message was not discarded.');return;}
   if(!res.ok){fail(res.error || 'Could not start.');return;}
   sending=false;window.updateOttoSendState();

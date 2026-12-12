@@ -699,8 +699,7 @@ def scheduler_loop():
                 t["updated"] = _stamp_now()
                 t["unseen"] = True
     update_store(fn)
-    with open(PID_FILE, "w", encoding="utf-8") as f:
-        f.write(str(os.getpid()))
+    atomic_write_text(PID_FILE, str(os.getpid()))
     slog("pulse scheduler up (pid %d); quiet hours 21:30-09:00 "
          "Africa/Bangui" % os.getpid())
     try:

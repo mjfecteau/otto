@@ -288,7 +288,7 @@ def machine_stats():
     return stats
 
 
-from run_pool import RunPool
+from run_pool import RunPool, valid_tag
 
 class RunManager(RunPool):
     def __init__(self):
@@ -896,13 +896,21 @@ class Handler(BaseHTTPRequestHandler):
         elif path.startswith("/api/run"):
             task = (body.get("task") or "").strip()
             brain = body.get("brain") or "auto"
+            tag = body.get("tag")
+            model = body.get('model')
+            if tag == "private" and brain != "local":
+                # Private pin wins over a frontier/Auto selection:
+                # run local and drop any frontier model override.
+                brain = "local"; model = None
             with open(str(config_path(ROOT)), encoding="utf-8") as f:cfg=json.load(f)
             if not task:
                 self._send(400, {"ok": False, "error": "empty task"})
             elif brain not in ("auto", "local", "frontier"):
                 self._send(400, {"ok": False, "error": "bad brain choice"})
-            elif not model_choices.valid_override(cfg,brain,body.get('model')):
-                self._send(400,{'ok':False,'error':'Choose a configured Local model, or return to the default brain.'})
+            elif not valid_tag(tag):
+                self._send(400, {"ok": False, "error": "bad tag choice"})
+            elif not model_choices.valid_override(cfg,brain,model):
+                self._send(400,{'ok':False,'error':'Choose a configured Local or Frontier model, or return to the default brain.'})
             else:
                 project_id=body.get('project_id') if not body.get('parent_id') else None
                 if project_id:
@@ -913,12 +921,13 @@ class Handler(BaseHTTPRequestHandler):
                         def assign_created(info):
                             store['assign'][info['origin_id']]=project_id
                             _save_projects(store);info['project_id']=project_id
-                        res=RUNS.start(task,brain,body.get('model'),body.get('attachments'),on_created=assign_created,local_source=body.get("local_source"))
+                        res=RUNS.start(task,brain,model,body.get('attachments'),on_created=assign_created,local_source=body.get("local_source"),tag=tag)
                 else:
                     options={}
                     if body.get('parent_id'):options['parent_id']=body['parent_id']
                     if body.get('local_source') in ('msi','mac'):options['local_source']=body['local_source']
-                    res=RUNS.start(task,brain,body.get('model'),body.get('attachments'),**options)
+                    options['tag']=tag
+                    res=RUNS.start(task,brain,model,body.get('attachments'),**options)
                 self._send(200 if res.get("ok") else 409, res)
         else:
             self._send(404, {"error": "not found"})

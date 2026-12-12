@@ -38,6 +38,7 @@ import approvals
 import brains
 import changes
 import pulse
+from file_io import atomic_write_bytes, atomic_write_text
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 HOST = os.environ.get("PA_HOST", "100.67.202.121")
@@ -61,7 +62,7 @@ def _display():
     Same code on every machine; the config says which machine this is."""
     name, label = "Otto", socket.gethostname()
     try:
-        with open(os.path.join(ROOT, "config.json")) as f:
+        with open(os.path.join(ROOT, "config.json"), encoding="utf-8") as f:
             cfg = json.load(f)
         name = cfg.get("agent_name") or name
         label = cfg.get("machine_label") or label
@@ -89,7 +90,7 @@ _login_lock = threading.Lock()
 def _load_auth():
     """Return the stored password record, or None if no password is set."""
     try:
-        with open(AUTH_FILE) as f:
+        with open(AUTH_FILE, encoding="utf-8") as f:
             rec = json.load(f)
         if rec.get("algo") == "scrypt" and rec.get("salt") and rec.get("hash"):
             return rec
@@ -122,10 +123,8 @@ def _verify_password(password):
 
 
 def _set_password(password):
-    fd = os.open(AUTH_FILE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w") as f:
-        json.dump(_hash_password(password), f)
-    os.chmod(AUTH_FILE, 0o600)
+    atomic_write_text(AUTH_FILE, json.dumps(_hash_password(password)),
+                      mode=0o600)
 
 
 def _new_session():
@@ -255,7 +254,7 @@ def frontier_enabled():
     if os.environ.get(FRONTIER_ENV):
         return True
     try:
-        with open(os.path.join(ROOT, "config.json")) as f:
+        with open(os.path.join(ROOT, "config.json"), encoding="utf-8") as f:
             fcfg = json.load(f).get("brains", {}).get("frontier", {})
     except Exception:
         return False
@@ -375,7 +374,7 @@ def history(limit=20):
         entry = {"stamp": stamp, "task": "", "brain": "", "report": "",
                  "project": assign.get(stamp)}
         try:
-            with open(os.path.join(logdir, name)) as f:
+            with open(os.path.join(logdir, name), encoding="utf-8") as f:
                 msgs = json.load(f)
             for m in msgs:
                 if m.get("role") == "user" and not entry["task"]:
@@ -387,7 +386,7 @@ def history(limit=20):
         logname = "run-%s.log" % stamp
         if logname in names:
             try:
-                with open(os.path.join(logdir, logname)) as f:
+                with open(os.path.join(logdir, logname), encoding="utf-8") as f:
                     for line in f:
                         if "START " in line:
                             entry["brain"] = line.split("START ", 1)[1].strip()
@@ -413,7 +412,7 @@ _projects_lock = threading.Lock()
 
 def _load_projects():
     try:
-        with open(PROJECTS_FILE) as f:
+        with open(PROJECTS_FILE, encoding="utf-8") as f:
             store = json.load(f)
         if not isinstance(store, dict):
             raise ValueError("bad store")
@@ -427,9 +426,7 @@ def _load_projects():
 
 
 def _save_projects(store):
-    fd = os.open(PROJECTS_FILE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o644)
-    with os.fdopen(fd, "w") as f:
-        json.dump(store, f)
+    atomic_write_text(PROJECTS_FILE, json.dumps(store))
 
 
 def _clean_project_name(raw):
@@ -536,8 +533,7 @@ def _store_avatar(data):
             os.remove(os.path.join(ROOT, "avatar." + old))
         except OSError:
             pass
-    with open(os.path.join(ROOT, "avatar." + ext), "wb") as f:
-        f.write(data)
+    atomic_write_bytes(os.path.join(ROOT, "avatar." + ext), data)
     return {"ok": True, "ext": ext}
 
 
@@ -750,7 +746,7 @@ class Handler(BaseHTTPRequestHandler):
             except OSError:
                 self._send(500, {"error": "index.html missing"})
         elif path.startswith("/api/status"):
-            with open(os.path.join(ROOT, "config.json")) as f:
+            with open(os.path.join(ROOT, "config.json"), encoding="utf-8") as f:
                 cfg = json.load(f)
             name, label = _display()
             self._send(200, {

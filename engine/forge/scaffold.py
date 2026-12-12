@@ -16,6 +16,7 @@ import os
 import re
 
 from . import fences, templates
+from file_io import atomic_write_text
 
 KINDS = ("mcp", "module")
 
@@ -34,8 +35,7 @@ def _fill(text, name, tool_name, purpose):
 
 def _write(path, content):
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(content)
+    atomic_write_text(path, content)
 
 
 def scaffold(workshop_root, name, purpose, kind="mcp",

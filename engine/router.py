@@ -23,6 +23,18 @@ classifier failing falls back to the other; total failure returns
 class None, meaning "no routing" -- the run behaves exactly as it did
 before the router existed. Config: routing.router = false disables
 the router entirely; routing.router_method picks hybrid|llm|embedding.
+
+Routing policy (routing.policy): absent or "sol-default" is the
+current policy -- nonprivate Auto work defaults to the frontier
+everyday model (GPT-6.2 Sol), the router is on unless explicitly
+disabled, and the deterministic keyword privacy screen below runs
+before any frontier routing even when the router is off or the
+classifier fails. "legacy" restores the previous behaviour exactly
+(routing.terra_light and routing.default honoured, router off unless
+explicitly enabled, no keyword screen when the router is off). The
+policy key exists so an upgrade changes installed profiles whose
+config.json still carries the old terra_light/default values, with
+"legacy" as the explicit opt-out.
 """
 import json
 import math
@@ -35,6 +47,37 @@ EMBED_MODEL = 'nomic-embed-text:latest'
 EMBED_TIMEOUT = 15
 LLM_TIMEOUT = 45
 PRIVACY_MARGIN = 0.12
+
+# Deterministic keyword privacy screen. A hit pins the run private
+# (local brain, restricted tools, no escalation) without needing the
+# classifier -- so it still protects the task when the local endpoint
+# is down, classification fails, or the router is switched off.
+PRIVATE_KEYWORD_RE = re.compile(
+    r'\b(?:private|confidential|medical|patient|passwords?|credentials?'
+    r'|secrets?|tax records)\b|\.openai-key|\.ssh/', re.I)
+
+
+def routing_policy(cfg):
+    """'legacy' only when explicitly configured; anything else
+    (absent, 'sol-default', unknown) is the current policy, so a
+    typo cannot silently re-enable the old Terra/local defaults or
+    drop the keyword privacy screen."""
+    policy = ((cfg or {}).get('routing') or {}).get('policy')
+    return 'legacy' if policy == 'legacy' else 'sol-default'
+
+
+def router_enabled(cfg):
+    """Router on by default under sol-default; under legacy it keeps
+    the old agent-level default (off unless explicitly enabled)."""
+    routing = (cfg or {}).get('routing') or {}
+    if 'router' in routing:
+        return bool(routing.get('router'))
+    return routing_policy(cfg) != 'legacy'
+
+
+def keyword_private(task):
+    """True when the deterministic privacy screen hits."""
+    return bool(task) and bool(PRIVATE_KEYWORD_RE.search(task))
 
 CLASSES = ['conversation', 'memory-fact', 'live-data', 'file-task',
            'browser-task', 'code-task', 'build-task', 'private']
@@ -147,6 +190,16 @@ CLASS_GROUPS = {
 }
 
 
+# Tools that must never be offered to a private run even though their
+# group is otherwise allowed: rag_answer_frontier shares retrieved
+# passages with the frontier provider (approval-gated, but a private
+# pin means no API egress at all, approval or not). generate_image
+# and send_message are already outside the private groups; they are
+# listed as a belt-and-braces guard if the groups ever change.
+PRIVATE_EXCLUDED_TOOLS = {'rag_answer_frontier', 'generate_image',
+                          'send_message'}
+
+
 def tool_set_for(cls, available_names):
     """The tool names a run of class `cls` may be offered, drawn from
     the names actually registered. None means no narrowing (unknown
@@ -155,8 +208,16 @@ def tool_set_for(cls, available_names):
         return None
     groups = CLASS_GROUPS[cls]
     allowed = {n for n in available_names if _group_of(n) in groups}
+    if cls == 'private':
+        allowed -= PRIVATE_EXCLUDED_TOOLS
     allowed.add('update_plan')
     return allowed
+
+
+def private_tool_set(available_names):
+    """The restricted tool set for a private-pinned run, regardless
+    of whether the router classified the task."""
+    return tool_set_for('private', available_names)
 
 
 # ------------------------------------------------------- server trimming --
@@ -294,12 +355,17 @@ def _classify(task, cfg):
     endpoint = (cfg or {}).get('brains', {}).get('local', {}).get('base_url', '').rstrip('/')
     if endpoint: OLLAMA_URL = endpoint[:-3] if endpoint.endswith('/v1') else endpoint
     routing = (cfg or {}).get('routing', {})
-    if not routing.get('router', True):
-        return None, 'disabled', 0.0
     if not task or not task.strip():
         return None, 'empty', 0.0
+    # Under sol-default the keyword screen runs first and always:
+    # router off, classifier down, or explicit_first unset must not
+    # let an obviously sensitive task reach the frontier default.
+    if routing_policy(cfg) != 'legacy' and keyword_private(task):
+        return 'private', 'private-keywords', 1.0
+    if not router_enabled(cfg):
+        return None, 'disabled', 0.0
     if routing.get('explicit_first'):
-        if re.search(r'\b(?:private|confidential|medical|patient|passwords?|credentials?|secrets?|tax records)\b|\.openai-key|\.ssh/',task,re.I):
+        if keyword_private(task):
             return 'private','private-keywords',1.0
         if re.search(r'\b(?:build|create|develop|debug|implement)\b',task,re.I) and re.search(r'\b(?:app|website|code|script)\b',task,re.I):
             return 'code-task','explicit-code-task',1.0
@@ -339,6 +405,8 @@ def _classify(task, cfg):
                 return cls, 'llm', score
     # Preserve a deterministic private boundary when the optional classifier
     # is down. Public tool-specific requests still get a useful small menu.
+    # (Under sol-default the broader keyword screen already ran above;
+    # this narrower legacy fallback is kept for the legacy policy.)
     if re.search(r'\b(private|confidential|medical records|tax records|passwords?)\b|\.openai-key|\.ssh/', task, re.I):
         return 'private', 'private-keywords', 1.0
     if re.search(r'\b(?:stock|AAPL|exchange rate|weather|forecast|EUR|USD|current price)\b',task,re.I):

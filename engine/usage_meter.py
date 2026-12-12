@@ -38,6 +38,8 @@ DEFAULT_PRICES = {
     "models": {
         "gpt-6.2-sol": {"input_per_1m": 2.0, "cached_input_per_1m": 0.2,
                         "output_per_1m": 12.0},
+        "gpt-6.3-astra": {"input_per_1m": 5.0, "cached_input_per_1m": 0.5,
+                          "output_per_1m": 20.0},
         "gpt-6.2-astra": {"input_per_1m": 5.0, "cached_input_per_1m": 0.5,
                           "output_per_1m": 20.0},
         "gpt-6.1-terra": {"input_per_1m": 0.4, "cached_input_per_1m": 0.04,
@@ -45,6 +47,9 @@ DEFAULT_PRICES = {
         "gpt-6.2-sol-healthcare": {"input_per_1m": 2.0,
                                    "cached_input_per_1m": 0.2,
                                    "output_per_1m": 12.0},
+        "gpt-6.3-astra-healthcare": {"input_per_1m": 5.0,
+                                     "cached_input_per_1m": 0.5,
+                                     "output_per_1m": 20.0},
         "gpt-6.2-astra-healthcare": {"input_per_1m": 5.0,
                                      "cached_input_per_1m": 0.5,
                                      "output_per_1m": 20.0},

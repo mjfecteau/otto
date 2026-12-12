@@ -23,6 +23,8 @@ import time
 import uuid
 from datetime import datetime
 
+from file_io import atomic_write_text
+
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DIR = os.path.join(ROOT, "approvals")
 AUDIT = os.path.join(DIR, "audit.jsonl")
@@ -41,16 +43,13 @@ def _resp_path(rid):
 
 
 def _write_json(path, obj):
-    tmp = path + ".tmp"
-    with open(tmp, "w") as f:
-        json.dump(obj, f)
-    os.replace(tmp, path)
+    atomic_write_text(path, json.dumps(obj))
 
 
 def _audit(entry):
     _ensure()
     entry = dict(entry, at=datetime.now().isoformat(timespec="seconds"))
-    with open(AUDIT, "a") as f:
+    with open(AUDIT, "a", encoding="utf-8") as f:
         f.write(json.dumps(entry) + "\n")
 
 
@@ -67,7 +66,7 @@ def list_pending(max_age_secs=3600):
         if not (name.startswith("req-") and name.endswith(".json")):
             continue
         try:
-            with open(os.path.join(DIR, name)) as f:
+            with open(os.path.join(DIR, name), encoding="utf-8") as f:
                 rec = json.load(f)
         except (OSError, ValueError):
             continue
@@ -125,7 +124,7 @@ class Gate:
         decision = "timeout"
         while time.time() < deadline:
             try:
-                with open(_resp_path(rid)) as f:
+                with open(_resp_path(rid), encoding="utf-8") as f:
                     resp = json.load(f)
                 if resp.get("decision") in ("approve", "deny"):
                     decision = resp["decision"]
@@ -135,7 +134,7 @@ class Gate:
             time.sleep(0.4)
         # Finalise the request file + audit, clean up the response.
         try:
-            with open(_req_path(rid)) as f:
+            with open(_req_path(rid), encoding="utf-8") as f:
                 rec = json.load(f)
         except (OSError, ValueError):
             rec = {"id": rid}

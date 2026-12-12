@@ -4,10 +4,11 @@
   "auto_local_timeout_s": 45,
   "max_steps": 25,
   "routing": {
-    "_note": "Tags: routine/private -> local. hard -> frontier if enabled, else local with a note. --brain forces a brain.",
+    "_note": "policy sol-default (also the default when policy is absent): nonprivate Auto tasks -> frontier everyday model (GPT-6.2 Sol) when enabled, else local with a note; hard -> frontier hard model (Astra); private (tag, classifier, keyword screen, GUI Private toggle) -> local-only pin, never an API, no escalation. Router on by default; keyword privacy screen runs even if router is off. policy legacy restores previous behaviour exactly (terra_light + default honoured, router off unless enabled). Existing config.json files are not rewritten: absent policy means sol-default, so set policy legacy to opt out.",
+    "policy": "sol-default",
     "default": "local",
-    "terra_light": true,
-    "router": false,
+    "terra_light": false,
+    "router": true,
     "router_method": "hybrid",
     "explicit_first": true
   },
@@ -20,9 +21,15 @@
     },
     {
       "id": "astra",
-      "model": "gpt-6.2-astra",
+      "model": "gpt-6.3-astra",
       "notes": "Hard-task tier; mirrors brains.frontier.model_hard.",
       "role": "hard"
+    },
+    {
+      "id": "astra-6.2",
+      "model": "gpt-6.2-astra",
+      "role": "specialist",
+      "notes": "Previous hard-task tier; selectable on request."
     },
     {
       "id": "terra",
@@ -38,9 +45,15 @@
     },
     {
       "id": "astra-healthcare",
-      "model": "gpt-6.2-astra-healthcare",
+      "model": "gpt-6.3-astra-healthcare",
       "notes": "Healthcare-tuned Astra variant; selectable via --frontier-role, never a default.",
       "role": "specialist"
+    },
+    {
+      "id": "astra-6.2-healthcare",
+      "model": "gpt-6.2-astra-healthcare",
+      "role": "specialist",
+      "notes": "Previous healthcare variant; selectable on request."
     },
     {
       "id": "live",
@@ -93,6 +106,16 @@
           "cached_input_per_1m": 0.2,
           "input_per_1m": 2.0,
           "output_per_1m": 12.0
+        },
+        "gpt-6.3-astra": {
+          "cached_input_per_1m": 0.5,
+          "input_per_1m": 5.0,
+          "output_per_1m": 20.0
+        },
+        "gpt-6.3-astra-healthcare": {
+          "cached_input_per_1m": 0.5,
+          "input_per_1m": 5.0,
+          "output_per_1m": 20.0
         }
       }
     },
@@ -119,7 +142,7 @@
     "frontier": {
       "base_url": "https://api.openai.com/v1",
       "model": "gpt-6.2-sol",
-      "model_hard": "gpt-6.2-astra",
+      "model_hard": "gpt-6.3-astra",
       "api_style": "responses",
       "api_key_env": "OPENAI_API_KEY",
       "api_key_file": ".openai-key",

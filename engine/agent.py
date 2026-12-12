@@ -9,12 +9,16 @@ from configuration import config_path
     python3 agent.py --brain local "..."     # force a brain
     python3 agent.py --model some:model "..."  # override the brain's model
 
-Routing (see README.md): routine/private tasks -> local brain; hard tasks
--> frontier brain if it is enabled (API key present), else local with a
-note. If the local brain fails the same step twice and the frontier brain
-is enabled, the run escalates to the frontier brain for the remaining
-steps; if it is not enabled, the escalation is noted and a loop-breaker
-nudge guides recovery locally.
+Routing (see README.md): under the default sol-default policy,
+nonprivate Auto tasks -> frontier everyday model (GPT-6.2 Sol) when
+enabled, else local with a note; hard tasks -> frontier hard model
+(Astra); private tasks (tag, classifier, keyword screen, or GUI
+Private toggle) are pinned to the local brain and never escalate to
+an API. routing.policy="legacy" restores the previous routine/local
++ terra_light behaviour. If the local brain fails the same step twice
+and the frontier brain is enabled, a nonprivate run escalates to the
+frontier brain for the remaining steps; if it is not enabled, the
+escalation is noted and a loop-breaker nudge guides recovery locally.
 
 Auto mode (no --brain) adds a responsiveness guard: while a run is on
 the local brain, every brain call gets auto_local_timeout_s seconds
@@ -44,6 +48,7 @@ import location_context
 import tools as toolmod
 import attachments as attachment_store
 import conversation
+import router as routermod
 from web_safety import clean_error,clean_url
 
 from runtime_paths import data_root
@@ -178,6 +183,7 @@ class RunState:
         self.original_request = ''
         self.allowed_attachment_ids = set()
         self.verified_artifacts = []
+        self.private = False  # private pin: local-only, restricted tools
 
     def unfinished_plan_steps(self):
         return [
@@ -249,11 +255,8 @@ def save_checkpoint(run_id, step, messages, state, brain_name, escalated, policy
     }
     path = checkpoint_path(run_id)
     os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
-    tmp = path + ".tmp"
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w", encoding="utf-8") as f:
-        json.dump(data, f)
-    os.replace(tmp, path)  # atomic: a kill mid-write keeps the old one
+    # atomic: a kill mid-write keeps the old one
+    atomic_write_text(path, json.dumps(data), mode=0o600)
     return path
 
 
@@ -263,29 +266,148 @@ def load_checkpoint(run_id):
 
 
 
-def pick_brain(cfg, brains, tag, override, task_class=None):
-    """Return (brain_name, note). The router in one place."""
-    if override:
-        return override, "forced by --brain"
-    if task_class == "private":
+def is_private_pin(args):
+    """True when this run is pinned private/local-only: an explicit
+    private tag, or the pin main() sets from the classifier, the
+    keyword screen, the GUI Private toggle, or a resumed checkpoint.
+    Every frontier-escalation path checks this, not just args.brain,
+    so a future caller that forgets to force brain='local' still
+    cannot leak a private task to an API."""
+    return bool(getattr(args, "private", False)
+                or getattr(args, "tag", None) == "private")
+
+
+# Tools whose execution itself is API/network egress or an outward
+# send. A private-pinned run must never execute one, even if the
+# local model hallucinates the call outside its restricted menu.
+def _is_egress_tool(name):
+    return (name in ("generate_image", "send_message", "open_url",
+                     "open_app", "fetch_official_page",
+                     "rag_answer_frontier")
+            or name.startswith("browser_")
+            or "__" in name)
+
+
+def pick_brain(cfg, brains, tag, override, task_class=None, private=False):
+    """Return (brain_name, note). The router in one place.
+
+    Policy: routing.policy absent/"sol-default" (current) sends
+    nonprivate Auto work to the frontier everyday model (Sol),
+    ignoring legacy terra_light/default keys so installed profiles
+    upgrade without a config edit. routing.policy="legacy" restores
+    the previous behaviour exactly. A private pin beats everything,
+    including an explicit frontier override."""
+    if private or task_class == "private" or tag == "private":
         # Private work never leaves the local brain -- in particular it
         # is never sent to the terra light tier (the standing rule).
-        return "local", "class=private -> local (never routed out)"
+        return "local", "private -> local (never routed out)"
+    if override:
+        return override, "forced by --brain"
     if task_class == "live-data":
         if brains["frontier"].enabled:
             return ("frontier",
                     "class=live-data -> frontier (current/external data)")
         return ("local",
                 "class=live-data but frontier NOT enabled -- staying local")
-    if (tag == "routine"
-            and cfg.get("routing", {}).get("terra_light")
-            and brains["frontier"].enabled):
-        return "frontier", "tag=routine -> terra light tier (routing.terra_light)"
     if tag == "hard":
         if brains["frontier"].enabled:
             return "frontier", "tag=hard, frontier enabled"
         return "local", "tag=hard but frontier NOT enabled (no API key) -- staying local"
-    return cfg.get("routing", {}).get("default", "local"), "tag=%s -> default" % tag
+    if routermod.routing_policy(cfg) == "legacy":
+        if (tag == "routine"
+                and cfg.get("routing", {}).get("terra_light")
+                and brains["frontier"].enabled):
+            return "frontier", "tag=routine -> terra light tier (routing.terra_light)"
+        return cfg.get("routing", {}).get("default", "local"), "tag=%s -> default" % tag
+    if brains["frontier"].enabled:
+        return ("frontier",
+                "policy=sol-default -> frontier everyday model (Sol)")
+    return ("local",
+            "policy=sol-default but frontier NOT enabled (no API key) "
+            "-- staying local")
+
+
+def frontier_model_names(cfg):
+    """Configured/registered frontier model names (for dropping a
+    frontier model override on a private-pinned local run)."""
+    names = set()
+    frontier_cfg = ((cfg or {}).get("brains") or {}).get("frontier") or {}
+    for key in ("model", "model_hard"):
+        if frontier_cfg.get(key):
+            names.add(frontier_cfg[key])
+    for entry in (cfg or {}).get("frontier_models") or []:
+        if isinstance(entry, dict) and entry.get("model"):
+            names.add(entry["model"])
+    if not names:
+        names = {"gpt-6.2-sol", "gpt-6.3-astra", "gpt-6.2-astra"}
+    return names
+
+
+def apply_model_selection(cfg, brains, brain_name, args, task_class, task):
+    """Resolve which model the chosen brain runs. Explicit --model
+    wins (that is how an explicitly selected Terra/Sol/Astra is
+    honoured); the terra light tier is only ever auto-selected under
+    the legacy policy; hard selects the hard model (Astra); otherwise
+    the frontier brain keeps its configured everyday model (Sol).
+    A private pin drops a frontier model override rather than
+    applying it to the local endpoint."""
+    brain = brains[brain_name]
+    private = is_private_pin(args)
+    if getattr(args, "model", None):
+        if private and args.model in frontier_model_names(cfg):
+            args.model = None
+        else:
+            brain.model = args.model
+            if brain_name == 'local' and args.model != cfg['brains']['local']['model'] and any(option.get('model') == args.model and option.get('recover_to_default') is True for option in cfg.get('local_model_options', []) if isinstance(option, dict)):
+                brain.local_recovery = dict(cfg['brains']['local'])
+            return brain
+    if brain_name == 'frontier' and getattr(args, "frontier_role", None) and not private:
+        import model_registry
+        selected = model_registry.make_brain(cfg, args.frontier_role)
+        if selected is not None:
+            brains['frontier'] = selected
+            return selected
+        return brain
+    if (brain_name == 'frontier' and args.tag == 'routine'
+            and task_class != 'live-data' and len(task) < 900
+            and len(re.findall(r'(?m)^\s*\d+[.)]', task)) < 3
+            and routermod.routing_policy(cfg) == 'legacy'
+            and cfg.get('routing', {}).get('terra_light')):
+        import model_registry
+        entry = model_registry.by_role(cfg, 'light')
+        if entry:
+            brain.model = entry['model']
+    elif brain_name == "frontier" and args.tag == "hard" and brain.model_hard:
+        brain.model = brain.model_hard
+    return brain
+
+
+def tool_filter_for(private, task_class, available_names):
+    """Tool menu for a run: a private pin always gets the restricted
+    private set, whether or not the router classified the task."""
+    if private:
+        return routermod.private_tool_set(available_names)
+    if task_class:
+        return routermod.tool_set_for(task_class, available_names)
+    return None
+
+
+def apply_resume_policy(args, ckpt):
+    """Restore a checkpoint's routing policy onto args. Returns the
+    private pin: a private run stays private (and local) on resume
+    even if the checkpoint's recorded brain was frontier."""
+    policy = (ckpt or {}).get('policy', {}) or {}
+    if policy.get('brain') == 'local':
+        args.brain = 'local'
+    args.tag = policy.get('tag', args.tag)
+    args.project = policy.get('project', getattr(args, 'project', None))
+    args.attachments = policy.get('attachments', getattr(args, 'attachments', ''))
+    args.context_file = policy.get('context_file', getattr(args, 'context_file', None))
+    private = bool(policy.get('private') or args.tag == 'private')
+    args.private = private
+    if private:
+        args.brain = 'local'
+    return private
 
 
 def _select_frontier(brains, args):
@@ -453,6 +575,12 @@ def execute_tool(name, cargs, gate, state=None):
     invalid = _validate_tool_args(name, cargs)
     if invalid:
         return {"ok": False, "error": invalid}
+    if state is not None and getattr(state, "private", False) and _is_egress_tool(name):
+        return {"ok": False, "refused": True, "error": (
+            "PRIVATE_LOCAL_ONLY: this run is pinned private, so %s is "
+            "unavailable (it would send data outside the local brain). "
+            "Complete the task with local tools or explain the blocker."
+            % name)}
     if state is not None and file_delivery.requested_kind(getattr(state,'original_request','')) and name in {'write_file','edit_file','run_shell'} and not file_delivery.extra_save_requested(state.original_request):
         return {'ok':False,'refused':True,'error':'ARTIFACT_DELIVERY: create the requested file with its artifact builder and offer the returned in-chat download. An extra filesystem copy or shell command was not requested. Keep working on the original file request.'}
     if name in {'read_attachment','create_presentation','create_paper','create_pdf'} and state is not None:
@@ -695,7 +823,12 @@ def _parse_tool_calls(msg, step, log=None):
 
 
 def _frontier_allowed(brains, args):
-    return getattr(args, "brain", None) != "local" and brains["frontier"].enabled
+    """Gate for every local->frontier escalation (Auto timeout, local
+    brain error, tool recovery). A private pin blocks escalation
+    outright, independent of how args.brain was set."""
+    return (not is_private_pin(args)
+            and getattr(args, "brain", None) != "local"
+            and brains["frontier"].enabled)
 
 
 def _call_brain(brain_state, messages, tools, auto_mode, auto_timeout,
@@ -992,7 +1125,7 @@ def _escalate_tool_recovery(brain_state, brains, args, log, name):
             brain_state.update(brain=bridge, escalated=True, recovery_route='msi_bridge')
             log.log("ESCALATION: local failed '%s' twice -> %s (%s); Local mode preserved, no frontier provider" % (name,local_location(fallback),bridge.model))
             return
-    reason = 'Local mode prohibits provider escalation' if getattr(args,'brain',None)=='local' else 'frontier not configured'
+    reason = 'private pin prohibits provider escalation' if is_private_pin(args) else 'Local mode prohibits provider escalation' if getattr(args,'brain',None)=='local' else 'frontier not configured'
     log.log("ESCALATION BLOCKED: local failed '%s' twice; %s; identical retry disabled" % (name,reason))
 
 
@@ -1002,7 +1135,13 @@ def run_loop(messages, state, brain_state, brains, args, gate, log,
     """The real loop, shared by CLI, unit tests and live benchmarks."""
     exit_nudges = 0
     claim_nudges = action_claim_nudges = announce_nudges = 0
+    private_pin = is_private_pin(args)
+    state.private = private_pin
     allowed_tools = set(tool_filter) if tool_filter is not None else None
+    if private_pin and allowed_tools is None:
+        # A caller that pinned private but passed no menu still gets
+        # the restricted private set, never the full tool set.
+        allowed_tools = routermod.private_tool_set(current_valid_names())
     widened = False
     stop_reason = "step limit reached"
     original_request = next((m.get('content','') for m in messages if m.get('role')=='user'), '')
@@ -1117,7 +1256,12 @@ def run_loop(messages, state, brain_state, brains, args, gate, log,
         calls = _parse_tool_calls(msg, step, log)
         if allowed_tools is not None and not widened:
             outside = [name for _cid, name, _args, _err in calls if name not in allowed_tools]
-            if outside:
+            if outside and private_pin:
+                # Never widen a private run: the restricted menu is a
+                # privacy boundary, not a routing optimisation. The
+                # out-of-set calls are refused at execution below.
+                log.log("STEP %d ROUTE-PRIVATE: %s outside the private set -> refused, menu unchanged" % (step, ", ".join(outside)))
+            elif outside:
                 allowed_tools = None; widened = True
                 log.log("STEP %d ROUTE-WIDEN: %s outside the routed set -> full tool set" % (step, ", ".join(outside)))
         msg["content"] = strip_thinking(msg.get("content") or "")
@@ -1257,6 +1401,8 @@ def run_loop(messages, state, brain_state, brains, args, gate, log,
             closed = _closed_result(state, name, cargs)
             if closed:
                 result = closed
+            elif private_pin and allowed_tools is not None and name not in allowed_tools:
+                result = {'ok': False, 'refused': True, 'error': 'PRIVATE_LOCAL_ONLY: %s is not available in a private run (local tools only; nothing is sent to an API, browser, or message channel). Complete the task with the offered tools or explain the blocker.' % name}
             elif name in {'open_url','open_app'} and not launch_requested:
                 result={'ok':False,'refused':True,'error':'LAUNCH_NOT_REQUESTED: launching an app or visible browser was not requested. For research, retrieve source content with research tools; an OS launch is not evidence for the answer.'}
             elif information_only and name not in {'fetch_official_page','browser_open','browser_read'} and not ('__' in name or name in {'forge_list','fine_tune_status','fine_tune_list','fine_tune_review','rag_search','rag_answer','rag_list'}):
@@ -1323,7 +1469,7 @@ def run_loop(messages, state, brain_state, brains, args, gate, log,
                               "different approach, or report the blocker." % name)
                 _escalate_tool_recovery(brain_state, brains, args, log, name)
         if screenshot_ids:
-            messages.append({"role":"user", "content":"Use the screenshot from your last tool call to answer the original task. Describe only what is visible.", "attachments":screenshot_ids, "local_only":getattr(args,"brain",None)=="local"})
+            messages.append({"role":"user", "content":"Use the screenshot from your last tool call to answer the original task. Describe only what is visible.", "attachments":screenshot_ids, "local_only":getattr(args,"brain",None)=="local" or private_pin})
         messages.extend({"role": "user", "content": nudge} for nudge in nudges)
         if on_step is not None:
             on_step(step, messages, state, brain_state)
@@ -1446,7 +1592,7 @@ def main():
     ap.add_argument("--task", dest="task_file", help="read the task from a file")
     ap.add_argument("--tag", default="routine",
                     choices=["routine", "private", "hard"],
-                    help="routine/private -> local; hard -> frontier if enabled")
+                    help="private -> local-only pin; hard -> frontier hard model; routine -> policy default (Sol)")
     ap.add_argument("--brain", choices=["local", "frontier"], help="force a brain")
     ap.add_argument("--local-source",choices=["msi","mac"])
     ap.add_argument("--model", help="override the chosen brain's model")
@@ -1458,17 +1604,13 @@ def main():
     ap.add_argument('--project')
     ap.add_argument('--resume')
     args = ap.parse_args()
+    args.private = args.tag == 'private'
     ckpt = None
     if args.resume:
         if not changes.valid_stamp(args.resume): ap.error('invalid resume run id')
         ckpt = load_checkpoint(args.resume)
         args.run_id = args.resume
-        policy = ckpt.get('policy', {})
-        if policy.get('brain') == 'local': args.brain = 'local'
-        args.tag = policy.get('tag', args.tag)
-        args.project = policy.get('project', args.project)
-        args.attachments = policy.get('attachments', args.attachments)
-        args.context_file = policy.get('context_file', args.context_file)
+        apply_resume_policy(args, ckpt)
 
     if args.run_id and not changes.valid_stamp(args.run_id):ap.error('invalid run id')
 
@@ -1489,10 +1631,19 @@ def main():
         ap.error("an attachment is invalid or unavailable")
     os.chdir(ROOT)  # relative paths in tasks resolve inside the agent home
     cfg = load_config()
+    # Keyword privacy screen first (sol-default policy): a hit pins
+    # the run private before any deterministic/public route or
+    # frontier default can see the task. Resumed runs keep the pin
+    # from their checkpoint policy instead.
+    if not ckpt and routermod.routing_policy(cfg) != 'legacy' and routermod.keyword_private(task):
+        args.private = True
+    if args.private:
+        args.brain = 'local'
     # Narrow deterministic chat route: a grounded briefing is faster and safer
     # than giving an 8B model a file-writing tool menu for a status question.
-    brief = conversation.answer(task, ROOT, has_context=bool(args.context_file)) if not attachment_ids and (args.brain != 'frontier' or conversation.category(task) in ('greeting','courtesy')) else None
-    if not brief and not attachment_ids:
+    # Private-pinned tasks skip it and go through the local brain.
+    brief = conversation.answer(task, ROOT, has_context=bool(args.context_file)) if not attachment_ids and not args.private and (args.brain != 'frontier' or conversation.category(task) in ('greeting','courtesy')) else None
+    if not brief and not attachment_ids and not args.private:
         brief = location_context.question_if_missing(task, ROOT)
     if brief and not ckpt:
         log=Logger(args.run_id)
@@ -1504,7 +1655,7 @@ def main():
         log.log('END transcript='+os.path.basename(log.transcript_path));log.f.close()
         print('\n=== AGENT ===\n'+brief)
         return 0
-    if not attachment_ids and not ckpt:
+    if not attachment_ids and not ckpt and not args.private:
         import public_web
         if public_web.current_route(task):
             log=Logger(args.run_id);log.log('START brain=local model=official-public-source (no model invocation)')
@@ -1518,7 +1669,7 @@ def main():
         fallback=cfg['brains']['local'].get('fallback')
         if not fallback:ap.error('The Mac offline endpoint is not configured.')
         cfg['brains']['local']=fallback
-    if args.brain=='local' or args.tag=='private':
+    if args.brain=='local' or args.private:
         import connections,copy
         paths=connections.local_paths(cfg['brains']['local'])
         if (not paths['primary'] or cfg.get('local_prefer_warm_path') and paths.get('prefer_warm_fallback')) and paths['fallback']:
@@ -1528,37 +1679,35 @@ def main():
             log=Logger(args.run_id);log.log('LOCAL CONNECTION CHECK: primary and fallback unavailable; stopped before tool startup')
             log.save_transcript([{'role':'user','content':task},{'role':'assistant','content':final}]);log.log('STEP 1 FINAL');log.f.close();print('\n=== AGENT ===\n'+final);return 2
     brains = {name: Brain(name, bcfg) for name, bcfg in cfg["brains"].items()}
-    if args.brain == "frontier" and not brains["frontier"].enabled:
+
+    basic_chat = not attachment_ids and not ckpt and not args.private and conversation.basic_chat(task)
+    if basic_chat:
+        task_class, route_method, route_score = 'conversation', 'basic-chat', 1.0
+    elif ckpt:
+        task_class, route_method, route_score = (ckpt.get('policy', {}) or {}).get('task_class'), 'resume', 0
+    else:
+        # classify() applies the policy: keyword screen first under
+        # sol-default (even with the router off), router on by
+        # default under sol-default, legacy defaults preserved.
+        task_class, route_method, route_score = routermod.classify(task, cfg)
+    if task_class == 'private' or args.tag == 'private':
+        args.private = True
+    if args.private:
+        # The pin wins over an explicit frontier brain/role/model:
+        # a private task is never silently sent to an API.
+        args.brain = 'local'
+        args.frontier_role = None
+    brain_name, why = pick_brain(cfg, brains, args.tag, args.brain, task_class=task_class, private=args.private)
+    if ckpt and not args.brain and not args.private: brain_name = ckpt.get('brain_name', brain_name)
+    if args.frontier_role and args.brain != 'local' and not args.private: brain_name = 'frontier'
+    if brain_name == "frontier" and not brains["frontier"].enabled:
+        # Only an explicit frontier choice can land here; Auto
+        # degrades to local in pick_brain when no key is configured.
         print("Frontier brain is not enabled (no API key in the environment).")
         print("See README.md: 'Adding the frontier brain later'.")
         return 2
 
-    import router as routermod
-    basic_chat = not attachment_ids and not ckpt and args.tag!='private' and conversation.basic_chat(task)
-    if basic_chat:
-        task_class, route_method, route_score = 'conversation', 'basic-chat', 1.0
-    else:
-        task_class, route_method, route_score = routermod.classify(task, cfg) if not ckpt and cfg.get('routing', {}).get('router', False) else (None, 'resume' if ckpt else 'disabled', 0)
-    if task_class == 'private' or args.tag == 'private': args.brain = 'local'
-    brain_name, why = pick_brain(cfg, brains, args.tag, args.brain, task_class=task_class)
-    if ckpt and not args.brain: brain_name = ckpt.get('brain_name', brain_name)
-    if args.frontier_role and args.brain != 'local': brain_name = 'frontier'
-
-    brain = brains[brain_name]
-    if args.model:
-        brain.model = args.model
-        if brain_name=='local' and args.model!=cfg['brains']['local']['model'] and any(option.get('model')==args.model and option.get('recover_to_default') is True for option in cfg.get('local_model_options',[]) if isinstance(option,dict)):
-            brain.local_recovery=dict(cfg['brains']['local'])
-    elif brain_name == 'frontier' and args.frontier_role:
-        import model_registry
-        brain = model_registry.make_brain(cfg, args.frontier_role)
-        brains['frontier'] = brain
-    elif brain_name == 'frontier' and args.tag == 'routine' and task_class != 'live-data' and len(task)<900 and len(re.findall(r'(?m)^\s*\d+[.)]',task))<3 and cfg.get('routing', {}).get('terra_light'):
-        import model_registry
-        entry = model_registry.by_role(cfg, 'light')
-        if entry: brain.model = entry['model']
-    elif brain_name == "frontier" and args.tag == "hard" and brain.model_hard:
-        brain.model = brain.model_hard
+    brain = apply_model_selection(cfg, brains, brain_name, args, task_class, task)
     if brain_name=='local' and isinstance(brain.local_fallback,dict) and cfg.get('local_failover_after_secs'):
         brain.timeout=min(brain.timeout,float(cfg['local_failover_after_secs']));brain.max_retries=0
     max_steps = args.max_steps or cfg.get("max_steps", 25)
@@ -1569,18 +1718,26 @@ def main():
         configured_brain.route_logger = log.log
     usage_meter.begin_run(log.stamp, cfg)
     changes.begin(log.stamp)  # record this run's file edits (changes.py)
-    if not basic_chat and not conversation.action(task) and not conversation.tools_forbidden(task):toolmod.init_capabilities(cfg, log=log.log)  # MCP + browser tools
-    else:log.log('Chat or direct-action turn; background browser/MCP initialization skipped')
-    if not basic_chat and not conversation.action(task) and not conversation.tools_forbidden(task):
+    if args.private:
+        # No MCP/browser/forge startup in a private run: those tools
+        # are outside the private menu, and not starting their
+        # servers removes their network surface entirely. Local RAG
+        # tools stay available (frontier sharing is menu-excluded).
+        log.log('Private run; MCP/browser/forge initialization skipped')
+        import rag
+        rag.register_tools(toolmod,cfg,log=log.log,brain_name=brain_name)
+    elif not basic_chat and not conversation.action(task) and not conversation.tools_forbidden(task):
+        toolmod.init_capabilities(cfg, log=log.log)  # MCP + browser tools
         import forge
         forge.register_tools(toolmod, cfg, log=log.log)
         import fine_tuning
         fine_tuning.register_tools(toolmod,cfg,log=log.log)
         import rag
         rag.register_tools(toolmod,cfg,log=log.log,brain_name=brain_name)
-    tool_filter = routermod.tool_set_for(task_class, current_valid_names()) if task_class else None
+    else:log.log('Chat or direct-action turn; background browser/MCP initialization skipped')
+    tool_filter = tool_filter_for(args.private, task_class, current_valid_names())
     focused=routermod.explicit_task_tools(task,current_valid_names())
-    if focused is not None and task_class!='private':
+    if focused is not None and not args.private:
         if task_class=='browser-task' and re.search(r'\b(?:save|write|report)\b',task,re.I):
             tool_filter=(tool_filter or set()) | (focused & routermod.FILE_TOOLS)
         tool_filter=focused if tool_filter is None else tool_filter & focused
@@ -1589,6 +1746,9 @@ def main():
         tool_filter, kept = (explicit_filter, None) if explicit_filter != tool_filter else routermod.narrow_data_tools(task, tool_filter, current_tool_defs())
         log.log('ROUTE class=%s via %s tools=%d' % (task_class, route_method, len(tool_filter)))
     log.log("START brain=%s model=%s (%s)" % (brain_name, brain.model, why))
+    if args.private:
+        # run_pool records this pin so follow-ups stay local/private.
+        log.log("PRIVATE local-only pin active (class=%s via %s); frontier escalation and egress tools disabled" % (task_class, route_method))
     log.log("TASK: %s" % task.replace("\n", " ")[:200])
 
     gate = approvals.Gate(
@@ -1615,7 +1775,7 @@ def main():
     ]
     if attachment_ids:
         messages[1]["attachments"] = attachment_ids
-    if args.brain == "local":
+    if args.brain == "local" or args.private:
         messages[1]["local_only"] = True
 
     state = _state_from_json(ckpt.get("state", {})) if ckpt else RunState()
@@ -1642,7 +1802,7 @@ def main():
             treecap.capture(project, tree_state)
     def on_step(step, items, runstate, routing):
         save_checkpoint(log.stamp, step, items, runstate, routing['name'], routing.get('escalated'),
-                        policy={'brain':args.brain,'tag':args.tag,'project':args.project,'attachments':args.attachments,'context_file':args.context_file})
+                        policy={'brain':args.brain,'tag':args.tag,'private':bool(args.private),'task_class':task_class,'project':args.project,'attachments':args.attachments,'context_file':args.context_file})
     try:
         final = run_loop(messages, state, brain_state, brains, args, gate, log,
                          max_steps, auto_mode, auto_timeout,

@@ -22,6 +22,7 @@ import os
 import sys
 
 from .registry import ForgeError
+from file_io import atomic_write_text
 
 
 def _load_config(config_path):
@@ -30,10 +31,8 @@ def _load_config(config_path):
 
 
 def _save_config(config_path, cfg):
-    tmp = config_path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(cfg, f, indent=1, sort_keys=True)
-    os.replace(tmp, config_path)
+    atomic_write_text(config_path,
+                      json.dumps(cfg, indent=1, sort_keys=True))
 
 
 def _server_spec(entry):

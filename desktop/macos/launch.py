@@ -1,5 +1,5 @@
 """Development app launcher; uses an installed Python, never installs packages."""
-import json, os, shutil, socket, subprocess, sys, time, urllib.error, urllib.request, webbrowser
+import json, os, shutil, socket, subprocess, sys, tempfile, time, urllib.error, urllib.request, webbrowser
 from pathlib import Path
 
 def main():
@@ -10,7 +10,14 @@ def main():
     for source in assets.rglob('*'):
         if source.is_file():
             target=data/source.relative_to(assets);target.parent.mkdir(parents=True,exist_ok=True)
-            if not target.exists() or source.read_bytes()!=target.read_bytes(): shutil.copyfile(source,target)
+            if not target.exists() or source.read_bytes()!=target.read_bytes():
+                fd,staged=tempfile.mkstemp(prefix='.otto-',dir=target.parent);os.close(fd)
+                try:
+                    shutil.copyfile(source,staged)
+                    with open(staged,'rb') as stream:os.fsync(stream.fileno())
+                    os.replace(staged,target)
+                finally:
+                    if os.path.exists(staged):os.unlink(staged)
     config=data/'config.json'
     if not config.exists():
         fd=os.open(config,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
@@ -22,7 +29,12 @@ def main():
     env=dict(os.environ,PA_HOST='127.0.0.1',PA_PORT=str(port))
     with (data/'launcher.log').open('ab') as log:
         child=subprocess.Popen([sys.executable,str(data/'server.py')],cwd=data,env=env,stdout=log,stderr=log,start_new_session=True)
-    (data/'preview.pid').write_text(str(child.pid), encoding="utf-8")
+    fd,staged=tempfile.mkstemp(prefix='.otto-',dir=data)
+    try:
+        with os.fdopen(fd,'w',encoding='utf-8') as stream:stream.write(str(child.pid));stream.flush();os.fsync(stream.fileno())
+        os.replace(staged,data/'preview.pid')
+    finally:
+        if os.path.exists(staged):os.unlink(staged)
     for _ in range(100):
         if child.poll() is not None:raise SystemExit('Engine stopped; inspect launcher.log.')
         try:

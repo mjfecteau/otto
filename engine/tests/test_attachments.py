@@ -85,8 +85,8 @@ class AttachmentTests(unittest.TestCase):
         server.password_is_set = lambda: True
         server._session_valid = lambda token: token == 'fixture-session'
         class Runner:
-            def start(self, task, brain, model, ids):
-                return {'ok':True,'ids':ids,'task':task}
+            def start(self, task, brain, model, ids, **options):
+                return {'ok':True,'ids':ids,'task':task,'tag':options.get('tag')}
         server.RUNS = Runner()
         http = ThreadingHTTPServer(('127.0.0.1',0), server.Handler)
         thread = threading.Thread(target=http.serve_forever,daemon=True); thread.start()

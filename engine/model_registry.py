@@ -7,11 +7,11 @@ top-level frontier_models block -- a list of entries:
 
     {"id": "sol",   "model": "gpt-6.2-sol",   "role": "everyday",
      "notes": "..."}
-    {"id": "astra", "model": "gpt-6.2-astra", "role": "hard", ...}
+    {"id": "astra", "model": "gpt-6.3-astra", "role": "hard", ...}
     {"id": "terra", "model": "gpt-6.1-terra", "role": "light", ...}
     {"id": "sol-healthcare",   "model": "gpt-6.2-sol-healthcare",
      "role": "specialist", ...}
-    {"id": "astra-healthcare", "model": "gpt-6.2-astra-healthcare",
+    {"id": "astra-healthcare", "model": "gpt-6.3-astra-healthcare",
      "role": "specialist", ...}
     {"id": "live",  "model": "gpt-live-1.1",  "role": "realtime-reserved",
      ...}
@@ -40,8 +40,10 @@ import brains
 DEFAULT_ENTRIES = [
     {"id": "sol", "model": "gpt-6.2-sol", "role": "everyday",
      "notes": "Default frontier brain (config brains.frontier.model)."},
-    {"id": "astra", "model": "gpt-6.2-astra", "role": "hard",
+    {"id": "astra", "model": "gpt-6.3-astra", "role": "hard",
      "notes": "Hard-task tier (config brains.frontier.model_hard)."},
+    {"id": "astra-6.2", "model": "gpt-6.2-astra", "role": "specialist",
+     "notes": "Previous hard-task tier; selectable on request."},
 ]
 
 DEFAULT_IMAGE_MODELS = {"default": "gpt-image-2.6-sunburst",

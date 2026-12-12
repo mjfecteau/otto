@@ -1,7 +1,8 @@
 """Reversible conversation deletion. Original transcripts and files stay intact."""
 from pathlib import Path
-import json,os,secrets,threading
+import json,os,threading
 from datetime import datetime,timezone
+from file_io import atomic_write_text
 LOCK=threading.RLock()
 def _path(root):return Path(root)/'chat-trash.json'
 def read(root):
@@ -10,12 +11,7 @@ def read(root):
     if not isinstance(d,dict) or not isinstance(d.get('origins'),dict):raise ValueError('Chat Trash could not be read. No conversations were changed.')
     return d['origins']
 def _save(root,origins):
-    target=_path(root);temp=target.with_name('.chat-trash-'+secrets.token_hex(8)+'.tmp')
-    try:
-        with os.fdopen(os.open(temp,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'w', encoding="utf-8") as f:json.dump({'version':1,'origins':origins},f)
-        os.replace(temp,target)
-    finally:
-        if temp.exists():temp.unlink()
+    atomic_write_text(_path(root),json.dumps({'version':1,'origins':origins}),mode=0o600)
 def deleted(root,origin):return origin in read(root)
 def set_deleted(root,origin,value):
     import changes

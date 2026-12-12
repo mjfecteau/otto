@@ -21,6 +21,7 @@ import brains
 import model_registry
 
 from runtime_paths import data_root
+from file_io import atomic_write_bytes
 _HERE = str(data_root())
 OUT_DIR = os.path.join(_HERE, "generated-images")
 _PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
@@ -82,8 +83,7 @@ def generate_image(args):
     while os.path.exists(path):
         counter += 1
         path = os.path.join(OUT_DIR, "img-%s-%s-%d.png" % (stamp, slug, counter))
-    with open(path, "wb") as f:
-        f.write(raw)
+    atomic_write_bytes(path, raw)
     return {"ok": True, "path": path, "model": model,
             "bytes": len(raw), "prompt": prompt}
 

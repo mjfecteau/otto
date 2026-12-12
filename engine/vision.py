@@ -31,9 +31,15 @@ def prepare_image(path):
     path=Path(path);target=path.parent/(path.name+'.vision.png')
     if not target.exists() or target.stat().st_mtime<path.stat().st_mtime:
         if sys.platform == 'darwin':
-            result=subprocess.run(['/usr/bin/sips','-s','format','png','-Z','1568',str(path),'--out',str(target)],capture_output=True,timeout=30)
-            if result.returncode or not target.is_file():raise ValueError('This image could not be decoded on this Mac.')
-            target.chmod(0o600)
+            fd,temporary=tempfile.mkstemp(prefix='.otto-image-',suffix='.png',dir=path.parent);os.close(fd)
+            try:
+                result=subprocess.run(['/usr/bin/sips','-s','format','png','-Z','1568',str(path),'--out',temporary],capture_output=True,timeout=30)
+                if result.returncode or not os.path.isfile(temporary) or not os.path.getsize(temporary):raise ValueError('This image could not be decoded on this Mac.')
+                os.chmod(temporary,0o600)
+                with open(temporary,'rb') as stream:os.fsync(stream.fileno())
+                os.replace(temporary,target)
+            finally:
+                if os.path.exists(temporary):os.unlink(temporary)
         else:
             from PIL import Image, ImageOps
             fd, temporary = tempfile.mkstemp(prefix='.otto-image-',suffix='.png',dir=path.parent)
@@ -43,6 +49,7 @@ def prepare_image(path):
                     image=ImageOps.exif_transpose(original).convert('RGBA')
                     image.thumbnail((1568,1568), Image.Resampling.LANCZOS)
                     image.save(temporary,format='PNG')
+                with open(temporary,'rb') as stream:os.fsync(stream.fileno())
                 os.replace(temporary,target)
             except Exception:
                 raise ValueError('This image format needs an installed decoder. No image was sent.') from None
