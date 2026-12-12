@@ -5,7 +5,7 @@ FILES={'agent.py','tools.py','conversation.py','legacy_completion.py','task_reco
 def digest(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 def update(payload,dest):
     payload=Path(payload);dest=Path(dest)
-    manifest=json.loads((payload/'update-manifest.json').read_text())
+    manifest=json.loads((payload/'update-manifest.json').read_text(encoding='utf-8'))
     if set(manifest)!=FILES:raise ValueError('Unexpected update file list')
     for name,rule in manifest.items():
         source=payload/name;target=dest/name
@@ -25,8 +25,10 @@ def update(payload,dest):
     try:
         for name in changed:
             fd,tmp=tempfile.mkstemp(prefix='.otto-update-',dir=dest)
-            with os.fdopen(fd,'wb') as f:f.write((payload/name).read_bytes())
-            os.chmod(tmp,(dest/name).stat().st_mode & 0o777 if existed[name] else 0o644);staged[name]=tmp
+            staged[name]=tmp
+            with os.fdopen(fd,'wb') as f:
+                f.write((payload/name).read_bytes());f.flush();os.fsync(f.fileno())
+            os.chmod(tmp,(dest/name).stat().st_mode & 0o777 if existed[name] else 0o644)
         # Helpers precede the agent entry point.
         for name in sorted(changed,key=lambda n:n=='agent.py'):
             os.replace(staged[name],dest/name);applied.append(name)
@@ -34,7 +36,14 @@ def update(payload,dest):
             if digest(dest/name)!=manifest[name]['sha256']:raise ValueError('Post-update mismatch: '+name)
     except BaseException:
         for name in reversed(applied):
-            if existed[name]:shutil.copy2(backup/name,dest/name)
+            if existed[name]:
+                fd,tmp=tempfile.mkstemp(prefix='.otto-rollback-',dir=dest)
+                try:
+                    with os.fdopen(fd,'wb') as f:
+                        f.write((backup/name).read_bytes());f.flush();os.fsync(f.fileno())
+                    os.chmod(tmp,(backup/name).stat().st_mode & 0o777)
+                    os.replace(tmp,dest/name)
+                finally:Path(tmp).unlink(missing_ok=True)
             else:(dest/name).unlink(missing_ok=True)
         raise
     finally:

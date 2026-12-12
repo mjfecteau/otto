@@ -20,7 +20,9 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: python -W error::ResourceWarning -m unittest discover -s tests -v
   engine:
-    runs-on: ubuntu-latest
+    # Pin the document toolchain: ubuntu-latest moved to 26.04 without
+    # the required LibreOffice/Poppler package sources on hosted runners.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -31,6 +33,7 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - run: python -m unittest discover -s tests -v
         working-directory: engine
+      - run: python -m unittest discover -s desktop/macos/legacy-native -p "test_*.py" -v
       - run: python scripts/document_smoke.py build/document-smoke
       - uses: actions/upload-artifact@v4
         if: always()

@@ -36,6 +36,12 @@ class UpdateTests(unittest.TestCase):
   with patch.object(u.os,'replace',side_effect=replace):
    with self.assertRaises(OSError):u.update(self.payload,self.dest)
   for name in u.FILES:self.assertEqual((self.dest/name).read_text(),'old '+name)
+  self.assertEqual(list(self.dest.glob('.otto-*')),[])
+ def test_staging_failure_preserves_code_and_cleans_temporary_files(self):
+  with patch.object(u.os,'fsync',side_effect=OSError('synthetic disk full')):
+   with self.assertRaises(OSError):u.update(self.payload,self.dest)
+  for name in u.FILES:self.assertEqual((self.dest/name).read_text(),'old '+name)
+  self.assertEqual(list(self.dest.glob('.otto-*')),[])
  def test_symlink_destination_is_preserved(self):
   (self.dest/'agent.py').unlink();(self.dest/'agent.py').symlink_to(self.dest/'auth.json')
   with self.assertRaises(ValueError):u.update(self.payload,self.dest)
