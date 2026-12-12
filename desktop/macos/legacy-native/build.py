@@ -6,7 +6,7 @@ app=args.output/'Otto.app';contents=app/'Contents';resources=contents/'Resources
 if app.exists():raise SystemExit('Use an empty output directory')
 mac.mkdir(parents=True);resources.mkdir();payload=resources/'Otto-Mac';shutil.copytree(root/'runtime',payload,ignore=shutil.ignore_patterns('__pycache__','*.pyc'))
 for n in ['update_engine.py','update-manifest.json','install.sh','config.template.json']:shutil.copyfile(root/n,payload/n)
-(payload/'memory').mkdir();(payload/'memory/MEMORY.md').write_text('# Otto memory\n\nDeveloped by 914 Labs.\n');(payload/'tasks').mkdir()
+(payload/'memory').mkdir();(payload/'memory/MEMORY.md').write_text('# Otto memory\n\nDeveloped by 914 Labs.\n', encoding='utf-8');(payload/'tasks').mkdir()
 shutil.copyfile(root/'Otto.icns',resources/'Otto.icns')
 info={'CFBundleName':'Otto','CFBundleDisplayName':'Otto','CFBundleIdentifier':'com.mfecteau.otto','CFBundleExecutable':'Otto','CFBundleIconFile':'Otto.icns','CFBundlePackageType':'APPL','CFBundleShortVersionString':'1.0.2','CFBundleVersion':'4','LSMinimumSystemVersion':'13.0','NSHighResolutionCapable':True,'NSPrincipalClass':'NSApplication','NSAppTransportSecurity':{'NSAllowsLocalNetworking':True},'NSHumanReadableCopyright':'Developed by 914 Labs · https://914labs.dev/'}
 (contents/'Info.plist').write_bytes(plistlib.dumps(info))

@@ -11,7 +11,7 @@
 set -euo pipefail
 
 SRC="$(cd "$(dirname "$0")" && pwd)"
-DEST="$HOME/Otto"
+DEST="${OTTO_INSTALL_DIR:-$HOME/Otto}"
 PORT="${OTTO_PORT:-8765}"
 PLIST="$HOME/Library/LaunchAgents/com.matthew.otto.plist"
 
@@ -38,16 +38,21 @@ for f in agent.py brains.py tools.py approvals.py changes.py pulse.py server.py 
 done
 mkdir -p "$DEST/memory/notes" "$DEST/tasks" "$DEST/logs"
 [ -f "$DEST/memory/MEMORY.md" ] || cp "$SRC/memory/MEMORY.md" "$DEST/memory/MEMORY.md"
-for task in "$SRC/tasks/"*.md; do [ -f "$DEST/tasks/$(basename "$task")" ] || cp "$task" "$DEST/tasks/"; done
+for task in "$SRC/tasks/"*.md; do
+  [ -f "$task" ] || continue
+  [ -f "$DEST/tasks/$(basename "$task")" ] || cp "$task" "$DEST/tasks/"
+done
 
 # --- config --------------------------------------------------------------
 if [ ! -f "$DEST/config.json" ]; then
   LABEL="$(scutil --get ComputerName 2>/dev/null || echo Mac)"
   "$PY" - "$SRC/config.template.json" "$DEST/config.json" "$LABEL" <<'PYEOF'
 import json, sys
-cfg = json.load(open(sys.argv[1]))
+with open(sys.argv[1], encoding="utf-8") as stream:
+    cfg = json.load(stream)
 cfg["machine_label"] = sys.argv[3]
-json.dump(cfg, open(sys.argv[2], "w"), indent=1, sort_keys=True)
+with open(sys.argv[2], "w", encoding="utf-8", newline="") as stream:
+    json.dump(cfg, stream, indent=1, sort_keys=True)
 PYEOF
   echo "Config written (machine label: $LABEL; brain: local Ollama)"
 else
@@ -89,6 +94,12 @@ fi
 rm -f gui.pid
 EOF
 chmod +x "$DEST/start.sh" "$DEST/stop.sh"
+
+# A headless install can be validated without registering or starting services.
+if [ "${OTTO_SKIP_START:-0}" = "1" ]; then
+  echo "Installed engine; login registration and startup skipped."
+  exit 0
+fi
 
 # --- LaunchAgent: start at login -------------------------------------------
 mkdir -p "$HOME/Library/LaunchAgents"

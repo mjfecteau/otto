@@ -15,3 +15,5 @@ Inference requests retry transient connection/service failures at most three tim
 The app distinguishes the interface/file-tool host from the configured model service. An optional per-brain `location` field supplies operator-verified inference location. Runtime facts exclude credential fields and URL credentials/query strings. They describe configuration, not a fresh hardware inspection.
 
 New installations need Python 3 and a working model endpoint. `scripts/fix_mistral_tool_template.py` creates a corrected Mistral tool-template alias reusing existing weights, with 32K context by default. The original base model is retained. No model weights or private runtime files are bundled. The ordinary model's reasoning and arithmetic remain fallible; this update is not training or a claim of general reliability.
+
+For isolated fresh-install checks, `OTTO_INSTALL_DIR` selects a test destination and `OTTO_SKIP_START=1` skips LaunchAgent registration and startup. Empty task examples are supported. Installer refusals preserve an existing engine and private state.

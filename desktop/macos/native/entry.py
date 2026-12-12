@@ -2,6 +2,13 @@
 import json,os,runpy,sys
 from pathlib import Path
 
+def configure_stdio():
+    """Frozen Python ignores PYTHONIOENCODING; workers use a UTF-8 protocol."""
+    for stream in (sys.stdin, sys.stdout, sys.stderr):
+        if stream is not None and hasattr(stream, 'reconfigure'):
+            stream.reconfigure(encoding='utf-8', errors='replace', newline='')
+
+
 def prepare():
     assets=Path(__file__).resolve().parent/'assets'
     root=Path(os.environ.get('OTTO_DATA_DIR') or Path.home()/'Library/Application Support/914 Labs/Otto-Candidate').expanduser().resolve()
@@ -22,6 +29,7 @@ def prepare():
     return root
 
 if __name__=='__main__':
+    configure_stdio()
     mode=sys.argv[1] if len(sys.argv)>1 else 'server'
     if mode not in {'server','agent','pulse','presentation_writer','paper_writer','pdf_writer','diagnose'}:raise SystemExit('Unknown Otto runtime mode')
     root=prepare()
