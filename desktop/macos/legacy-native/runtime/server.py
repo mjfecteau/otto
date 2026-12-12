@@ -38,6 +38,8 @@ import approvals
 import brains
 import changes
 import pulse
+import re
+from session_context import load_context, ContextError
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 HOST = os.environ.get("PA_HOST", "100.67.202.121")
@@ -295,7 +297,9 @@ class RunManager:
     def running(self):
         return self.proc is not None and self.proc.poll() is None
 
-    def start(self, task, brain, model):
+    def start(self, task, brain, model, parent_run=None):
+        try:load_context(ROOT, parent_run)
+        except ContextError as error:return {"ok": False, "error": str(error)}
         with self.lock:
             if self.running():
                 return {"ok": False, "error": "a task is already running"}
@@ -308,6 +312,7 @@ class RunManager:
                 cmd += ["--brain", brain]
             if model:
                 cmd += ["--model", model]
+            if parent_run:cmd += ["--parent-run", parent_run]
             cmd.append(task)
             env = dict(os.environ, PYTHONUNBUFFERED="1")
             self.proc = subprocess.Popen(
@@ -318,25 +323,29 @@ class RunManager:
             self.lines = []
             self.report = None
             self.info = {"brain": brain, "model": model or "(config default)",
-                         "task": task[:200],
+                         "task": task[:200], "parent_run": parent_run,
                          "started": datetime.now().strftime("%Y-%m-%d %H:%M:%S")}
-            threading.Thread(target=self._pump, daemon=True).start()
+            threading.Thread(target=self._pump, args=(self.proc,), daemon=True).start()
             return {"ok": True, "info": self.info}
 
-    def _pump(self):
+    def _pump(self, proc):
         buf = []
-        for line in self.proc.stdout:
+        for line in proc.stdout:
             line = line.rstrip("\n")
             buf.append(line)
             with self.lock:
-                self.lines.append(line)
-        self.proc.wait()
+                if self.proc is proc:self.lines.append(line)
+        proc.wait()
+        proc.stdout.close()
         full = "\n".join(buf)
         marker = "=== AGENT ==="
+        match = re.search(r'END transcript=transcript-(\d{8}-\d{6})\.json', full)
         with self.lock:
-            self.report = (full.split(marker, 1)[1].strip()
-                           if marker in full else
-                           "(run ended without a final report -- see the step feed)")
+            if self.proc is not proc:return
+            self.info['stamp'] = match[1] if match else None
+            self.info['failed'] = proc.returncode != 0
+            self.report = (full.split(marker, 1)[1].strip() if marker in full else
+                           'Otto could not complete this request. Check the model connection and try again.')
 
     def poll(self, since):
         with self.lock:
@@ -378,7 +387,7 @@ def history(limit=20):
             with open(os.path.join(logdir, name)) as f:
                 msgs = json.load(f)
             for m in msgs:
-                if m.get("role") == "user" and not entry["task"]:
+                if m.get("role") == "user":
                     entry["task"] = (m.get("content") or "")[:300]
                 if m.get("role") == "assistant" and m.get("content"):
                     entry["report"] = m["content"]
@@ -749,6 +758,10 @@ class Handler(BaseHTTPRequestHandler):
                     self._send(200, f.read(), "text/html; charset=utf-8")
             except OSError:
                 self._send(500, {"error": "index.html missing"})
+        elif path == "/api/chat/context":
+            stamp = parse_qs(urlsplit(self.path).query).get('stamp', [''])[0]
+            try:self._send(200, {"messages": load_context(ROOT, stamp)})
+            except ContextError as error:self._send(400, {"error": str(error)})
         elif path.startswith("/api/status"):
             with open(os.path.join(ROOT, "config.json")) as f:
                 cfg = json.load(f)
@@ -758,6 +771,7 @@ class Handler(BaseHTTPRequestHandler):
                 "machine_label": label,
                 "frontier_enabled": frontier_enabled(),
                 "default_model": cfg["brains"]["local"]["model"],
+                "inference_location": cfg["brains"]["local"].get("location", "not verified"),
                 "running": RUNS.running(),
                 "run_info": RUNS.info if RUNS.running() else None,
                 "machine": machine_stats(),
@@ -899,7 +913,7 @@ class Handler(BaseHTTPRequestHandler):
             elif brain not in ("auto", "local", "frontier"):
                 self._send(400, {"ok": False, "error": "bad brain choice"})
             else:
-                res = RUNS.start(task, brain, body.get("model"))
+                res = RUNS.start(task, brain, body.get("model"), body.get("parent_run"))
                 self._send(200 if res.get("ok") else 409, res)
         else:
             self._send(404, {"error": "not found"})

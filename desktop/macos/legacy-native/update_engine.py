@@ -1,7 +1,7 @@
 """Apply a version-checked code-only update, preserving all private Otto data."""
 import datetime,hashlib,json,os,shutil,subprocess,sys,tempfile
 from pathlib import Path
-FILES={'agent.py','tools.py','conversation.py','legacy_completion.py','task_recovery.py','file_io.py'}
+FILES={'agent.py','tools.py','conversation.py','legacy_completion.py','task_recovery.py','file_io.py','brains.py','server.py','index.html','session_context.py','model_transport.py'}
 def digest(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 def update(payload,dest):
     payload=Path(payload);dest=Path(dest)
@@ -13,7 +13,7 @@ def update(payload,dest):
         if target.is_symlink():raise ValueError('Preserved symbolic link: '+name)
         if target.exists() and digest(target) not in rule['accepted']+[rule['sha256']]:raise ValueError('Preserved modified source: '+name)
     changed=[name for name in sorted(FILES) if not (dest/name).exists() or digest(dest/name)!=manifest[name]['sha256']]
-    if not changed:return {'changed':[],'backup':None}
+    if not changed:return {'changed':[],'backup':None,'restart_required':False}
     # A running agent may still import code. Wait until its task has ended.
     processes=subprocess.run(['/bin/ps','-axo','command='],capture_output=True,text=True,check=True).stdout
     if any(str(dest/'agent.py') in line and 'python' in line.lower() for line in processes.splitlines()):raise ValueError('An Otto task is still running; finish it before updating')
@@ -39,7 +39,7 @@ def update(payload,dest):
         raise
     finally:
         for tmp in staged.values():Path(tmp).unlink(missing_ok=True)
-    return {'changed':changed,'backup':str(backup)}
+    return {'changed':changed,'backup':str(backup),'restart_required':'server.py' in changed}
 if __name__=='__main__':
     try:print(json.dumps(update(Path(__file__).resolve().parent,Path.home()/'Otto')))
     except Exception as e:print(str(e),file=sys.stderr);sys.exit(1)

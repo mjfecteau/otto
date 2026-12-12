@@ -9,10 +9,10 @@ FIXED='{{- if .Tools }}[AVAILABLE_TOOLS]{{ .Tools }}[/AVAILABLE_TOOLS]{{- end }}
 def request(base,path,payload):
     req=urllib.request.Request(base.rstrip('/')+path,data=json.dumps(payload).encode(),headers={'Content-Type':'application/json'})
     return json.load(urllib.request.urlopen(req,timeout=180))
-def create(base,model,alias):
+def create(base,model,alias,context=32768):
     actual=request(base,'/api/show',{'model':model})['template']
     if actual!=ORIGINAL:raise ValueError('Unrecognized template; inspect it before changing model behavior')
-    return request(base,'/api/create',{'model':alias,'from':model,'template':FIXED,'stream':False})
+    return request(base,'/api/create',{'model':alias,'from':model,'template':FIXED,'parameters':{'num_ctx':context},'stream':False})
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--ollama',required=True);p.add_argument('--base-model',required=True);p.add_argument('--alias',default='otto-mistral-tools:20261210');a=p.parse_args()
     print(json.dumps(create(a.ollama,a.base_model,a.alias)))
