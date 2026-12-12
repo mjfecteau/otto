@@ -1,5 +1,6 @@
 @echo off
 setlocal
+chcp 65001 >nul
 set "OTTO_DATA_DIR=%LOCALAPPDATA%\914 Labs\Otto-Candidate"
 set "PA_HOST=127.0.0.1"
 set "PA_PORT=18767"
