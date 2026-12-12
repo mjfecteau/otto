@@ -30,6 +30,8 @@ import hashlib
 import json
 import os
 
+from file_io import atomic_write_bytes, atomic_write_text
+
 MAX_STORE_BYTES = 5_000_000
 SKIP_DIRS = {".git", "__pycache__", "node_modules", ".venv", "venv",
              ".mypy_cache", ".pytest_cache", ".otto-index"}
@@ -111,18 +113,12 @@ def capture(root, state_dir):
             if not os.path.exists(blob):
                 with open(full, "rb") as f:
                     data = f.read()
-                tmp = blob + ".tmp"
-                with open(tmp, "wb") as f:
-                    f.write(data)
-                os.replace(tmp, blob)
+                atomic_write_bytes(blob, data)
             stored = True
         files[rel] = {"sha256": digest, "size": size, "stored": stored}
     snap = {"root": root, "digest": tree_digest(root, (state_dir,)),
             "files": files}
-    tmp = snap_path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(snap, f, indent=1)
-    os.replace(tmp, snap_path)
+    atomic_write_text(snap_path, json.dumps(snap, indent=1))
     return {"root": root, "digest": snap["digest"], "files": len(files)}
 
 
@@ -235,10 +231,7 @@ def finalize(state_dir):
     _, _, changes_path = _state_paths(state_dir)
     data = {"root": snap["root"], "snapshot_digest": snap["digest"],
             "changes": changes}
-    tmp = changes_path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=1)
-    os.replace(tmp, changes_path)
+    atomic_write_text(changes_path, json.dumps(data, indent=1))
     return changes
 
 
@@ -255,10 +248,7 @@ def _load_changes(state_dir):
 
 def _save_changes(state_dir, data):
     _, _, changes_path = _state_paths(state_dir)
-    tmp = changes_path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=1)
-    os.replace(tmp, changes_path)
+    atomic_write_text(changes_path, json.dumps(data, indent=1))
 
 
 # ------------------------------------------------------- accept / reject --
@@ -285,8 +275,7 @@ def _restore_one(state_dir, root, change):
         parent = os.path.dirname(full)
         if parent:
             os.makedirs(parent, exist_ok=True)
-        with open(full, "wb") as f:
-            f.write(data)
+        atomic_write_bytes(full, data)
     except OSError as e:
         return False, str(e)
     if _hash_file(full) != info["sha256"]:

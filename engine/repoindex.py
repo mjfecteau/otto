@@ -27,6 +27,8 @@ import os
 import re
 import urllib.request
 
+from file_io import atomic_write_text
+
 OLLAMA_URL = "http://localhost:11434"
 EMBED_MODEL = "nomic-embed-text"
 INDEX_DIRNAME = ".otto-index"
@@ -253,10 +255,7 @@ def _load_json(path, default):
 
 def _save_json(path, data):
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(data, f)
-    os.replace(tmp, path)
+    atomic_write_text(path, json.dumps(data))
 
 
 def refresh(root, embed_fn=None):

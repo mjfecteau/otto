@@ -15,6 +15,8 @@ import json
 import os
 from datetime import datetime
 
+from file_io import atomic_write_text
+
 ALLOWED = {
     "draft": {"verified"},
     "verified": {"active", "draft"},
@@ -48,10 +50,8 @@ class Registry:
 
     def save(self, data):
         os.makedirs(self.root, exist_ok=True)
-        tmp = self.path + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(data, f, indent=1, sort_keys=True)
-        os.replace(tmp, self.path)
+        atomic_write_text(self.path,
+                          json.dumps(data, indent=1, sort_keys=True))
 
     def get(self, name):
         entry = self.load()["tools"].get(name)

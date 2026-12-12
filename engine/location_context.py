@@ -5,6 +5,7 @@ import math
 import os
 from pathlib import Path
 import re
+from file_io import atomic_write_text
 
 
 def load(root):
@@ -37,9 +38,7 @@ def save(root, body):
         value={'latitude':round(lat,2),'longitude':round(lon,2),'source':'device','captured_at':datetime.now(timezone.utc).isoformat()}
     else:
         raise ValueError('Choose a city or allow approximate location for weather.')
-    tmp=path.with_suffix('.tmp');fd=os.open(tmp,os.O_WRONLY|os.O_CREAT|os.O_TRUNC,0o600)
-    with os.fdopen(fd,'w', encoding="utf-8") as stream:json.dump(value,stream)
-    os.replace(tmp,path)
+    atomic_write_text(path,json.dumps(value),mode=0o600)
     return {'ok':True,**load(root)}
 
 

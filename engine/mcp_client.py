@@ -46,6 +46,8 @@ import threading
 import urllib.error
 import urllib.request
 
+from file_io import atomic_write_text
+
 PROTOCOL_VERSION = "2024-11-05"
 CLIENT_INFO = {"name": "otto", "version": "1.0"}
 START_TIMEOUT = 60
@@ -625,11 +627,7 @@ class MCPRegistry:
                     if entry is not None:entries[name]=entry
             try:
                 path.parent.mkdir(parents=True,exist_ok=True)
-                import uuid
-                temporary=path.with_name(path.name+'.'+uuid.uuid4().hex+'.tmp')
-                fd=os.open(temporary,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
-                with os.fdopen(fd,'w', encoding="utf-8") as stream:json.dump({'version':1,'servers':entries},stream)
-                os.replace(temporary,path)
+                atomic_write_text(path,json.dumps({'version':1,'servers':entries}),mode=0o600)
             except OSError:pass # discovery still works when cache storage fails
         return self.status
 

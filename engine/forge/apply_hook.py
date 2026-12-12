@@ -14,6 +14,8 @@ script refuses and changes nothing.
 import os
 import sys
 
+from file_io import atomic_write_text
+
 ANCHOR = '    toolmod.init_capabilities(cfg, log=log.log)'
 MARKER = '# --- Tool Forge (forge/): tools Otto built for itself ---'
 BLOCK = [
@@ -38,10 +40,7 @@ def apply(path):
                          % (len(hits), path))
     at = hits[0]
     lines[at + 1:at + 1] = BLOCK
-    tmp = path + '.tmp'
-    with open(tmp, 'w', encoding="utf-8") as f:
-        f.write('\n'.join(lines))
-    os.replace(tmp, path)
+    atomic_write_text(path, '\n'.join(lines))
     return 'applied at line %d' % (at + 2)
 
 

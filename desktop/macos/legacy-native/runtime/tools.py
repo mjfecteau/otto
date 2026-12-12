@@ -25,6 +25,7 @@ import subprocess
 import sys
 
 import changes
+from file_io import atomic_write_text
 from legacy_completion import directory_listing
 from task_recovery import edit_file, remember_read
 changes.FILE_TOOLS = tuple(dict.fromkeys(changes.FILE_TOOLS + ("edit_file",)))
@@ -258,9 +259,8 @@ def write_file(path, content):
         }
     try:
         os.makedirs(os.path.dirname(full), exist_ok=True)
-        with open(full, "w") as f:
-            f.write(content)
-        return {"ok": True, "path": full, "bytes": len(content)}
+        written = atomic_write_text(full, content)
+        return {"ok": True, "path": full, "bytes": written}
     except Exception as e:
         return {"ok": False, "error": str(e)}
 

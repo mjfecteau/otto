@@ -392,8 +392,8 @@ def write_file(path, content):
         parent = os.path.dirname(full)
         if parent:
             os.makedirs(parent, exist_ok=True)
-        atomic_write_text(full, content)
-        return {"ok": True, "path": full, "bytes": len(content.encode("utf-8"))}
+        written = atomic_write_text(full, content)
+        return {"ok": True, "path": full, "bytes": written}
     except Exception as e:
         return {"ok": False, "error": str(e)}
 
@@ -444,9 +444,9 @@ def edit_file(path, old_text, new_text, replace_all=False):
     updated = text.replace(old_text, new_text) if replace_all else text.replace(old_text, new_text, 1)
     replaced = count if replace_all else 1
     try:
-        atomic_write_text(full, updated)
+        written = atomic_write_text(full, updated)
         return {"ok": True, "path": full, "replacements": replaced,
-                "bytes": len(updated.encode("utf-8"))}
+                "bytes": written}
     except Exception as e:
         return {"ok": False, "error": str(e)}
 

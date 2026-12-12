@@ -37,19 +37,20 @@ import tools as toolmod
 import conversation
 from legacy_completion import CompletionChecks, text_tool_call
 from task_recovery import RecoveryState
+from file_io import atomic_write_text
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 
 
 def load_config():
-    with open(os.path.join(ROOT, "config.json")) as f:
+    with open(os.path.join(ROOT, "config.json"), encoding="utf-8") as f:
         return json.load(f)
 
 
 def load_memory():
     path = os.path.join(ROOT, "memory", "MEMORY.md")
     try:
-        with open(path) as f:
+        with open(path, encoding="utf-8") as f:
             return f.read()
     except OSError:
         return "(no memory file yet)"
@@ -62,7 +63,7 @@ class Logger:
         self.stamp = stamp
         self.log_path = os.path.join(ROOT, "logs", "run-%s.log" % stamp)
         self.transcript_path = os.path.join(ROOT, "logs", "transcript-%s.json" % stamp)
-        self.f = open(self.log_path, "a")
+        self.f = open(self.log_path, "a", encoding="utf-8")
 
     def log(self, line):
         entry = "%s  %s" % (datetime.now().strftime("%H:%M:%S"), line)
@@ -71,8 +72,8 @@ class Logger:
         self.f.flush()
 
     def save_transcript(self, messages):
-        with open(self.transcript_path, "w") as f:
-            json.dump(messages, f, indent=1)
+        atomic_write_text(self.transcript_path,
+                          json.dumps(messages, indent=1))
 
 
 def pick_brain(cfg, brains, tag, override):
@@ -175,7 +176,7 @@ def main():
     args = ap.parse_args()
 
     if args.task_file:
-        with open(args.task_file) as f:
+        with open(args.task_file, encoding="utf-8") as f:
             task = f.read().strip()
     elif args.task:
         task = args.task

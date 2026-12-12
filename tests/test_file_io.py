@@ -470,5 +470,125 @@ class AuditedStoreTests(Sandbox):
             self.assertEqual(changes.snapshot(str(self.path))['text'], TEXT)
 
 
+LEGACY_RUNTIME = (Path(__file__).resolve().parents[1] / 'desktop' / 'macos'
+                  / 'legacy-native' / 'runtime')
+
+
+class LegacyRuntimeTests(unittest.TestCase):
+    """The shipped legacy Mac runtime meets the same Issue #1 semantics.
+
+    Run in a subprocess: its module names collide with engine/'s, and
+    HOME must point at the sandbox before tools.py is imported.
+    """
+
+    def run_legacy(self, body):
+        import subprocess
+        with tempfile.TemporaryDirectory() as root:
+            home = Path(root) / 'home'
+            home.mkdir()
+            env = dict(os.environ, HOME=str(home), PYTHONUTF8='0',
+                       LEGACY_SANDBOX=root)
+            proc = subprocess.run(
+                [sys.executable, '-c', body], cwd=LEGACY_RUNTIME, env=env,
+                capture_output=True, text=True, encoding='utf-8',
+                timeout=120)
+            self.assertEqual(proc.returncode, 0,
+                             proc.stdout + proc.stderr)
+            return json.loads(proc.stdout.strip().splitlines()[-1])
+
+    def test_write_file_unicode_crlf_and_byte_count(self):
+        out = self.run_legacy(
+            "import json, os\n"
+            "import tools\n"
+            "text = 'café 😀 — 中文\\r\\nsecond\\r\\n'\n"
+            "path = os.path.join(os.environ['HOME'], 'résumé.txt')\n"
+            "result = tools.write_file(path, text)\n"
+            "raw = open(path, 'rb').read()\n"
+            "print(json.dumps({'ok': result['ok'],"
+            " 'bytes': result['bytes'],"
+            " 'expected': len(text.encode('utf-8')),"
+            " 'chars': len(text),"
+            " 'exact': raw == text.encode('utf-8')}))\n")
+        self.assertTrue(out['ok'])
+        self.assertTrue(out['exact'])
+        self.assertEqual(out['bytes'], out['expected'])
+        self.assertNotEqual(out['bytes'], out['chars'])
+
+    def test_stores_auth_projects_avatar_pulse_approvals_changes(self):
+        out = self.run_legacy(
+            "import json, os, stat\n"
+            "root = os.environ['LEGACY_SANDBOX']\n"
+            "import approvals, changes, pulse, server\n"
+            "server.AUTH_FILE = os.path.join(root, 'auth.json')\n"
+            "server.PROJECTS_FILE = os.path.join(root, 'projects.json')\n"
+            "server.ROOT = root\n"
+            "server._set_password('café-password-😀')\n"
+            "auth_mode = stat.S_IMODE(os.stat(server.AUTH_FILE).st_mode)\n"
+            "verified = server._verify_password('café-password-😀')\n"
+            "server._save_projects({'projects': [{'id': 'p1',"
+            " 'name': 'café 😀'}], 'assign': {}})\n"
+            "projects = server._load_projects()\n"
+            "png = b'\\x89PNG\\r\\n\\x1a\\n' + b'x' * 32\n"
+            "avatar = server._store_avatar(png)\n"
+            "avatar_bytes = open(os.path.join(root, 'avatar.png'),"
+            " 'rb').read()\n"
+            "pulse.STORE_FILE = os.path.join(root, 'pulse.json')\n"
+            "pulse.PID_FILE = os.path.join(root, 'pulse.pid')\n"
+            "pulse._save_store({'watchers': [{'label': 'café 😀'}],"
+            " 'tasks': []})\n"
+            "store = pulse.load_store()\n"
+            "from file_io import atomic_write_text\n"
+            "atomic_write_text(pulse.PID_FILE, '4242')\n"
+            "approvals.DIR = os.path.join(root, 'approvals')\n"
+            "approvals.AUDIT = os.path.join(approvals.DIR, 'audit.jsonl')\n"
+            "approvals._ensure()\n"
+            "approvals._write_json(os.path.join(approvals.DIR, 'r.json'),"
+            " {'summary': 'café 😀'})\n"
+            "approvals._audit({'event': 'café 😀'})\n"
+            "audit = open(approvals.AUDIT, encoding='utf-8').read()\n"
+            "changes.ROOT = root\n"
+            "os.makedirs(os.path.join(root, 'logs'), exist_ok=True)\n"
+            "changes._save_records('20261212-120000',"
+            " [{'id': 1, 'note': 'café 😀'}])\n"
+            "records = changes.load_records('20261212-120000')\n"
+            "target = os.path.join(os.environ['HOME'], 'revert.txt')\n"
+            "open(target, 'wb').write(b'current\\n')\n"
+            "ok, err = changes._apply_revert({'kind': 'modified',"
+            " 'path': target, 'before': {'text': 'café 😀\\r\\n'}})\n"
+            "reverted = open(target, 'rb').read()\n"
+            "import agent as legacy_agent\n"
+            "legacy_agent.ROOT = root\n"
+            "logger = legacy_agent.Logger()\n"
+            "logger.log('café 😀')\n"
+            "logger.save_transcript([{'role': 'user',"
+            " 'content': 'café 😀'}])\n"
+            "transcript = open(logger.transcript_path,"
+            " encoding='utf-8').read()\n"
+            "temps = [n for n in os.listdir(root)"
+            " if n.startswith('.otto-')]\n"
+            "print(json.dumps({'auth_mode': auth_mode,"
+            " 'verified': verified,"
+            " 'project': projects['projects'][0]['name'],"
+            " 'avatar_ok': avatar['ok'],"
+            " 'avatar_exact': avatar_bytes == png,"
+            " 'store_label': store['watchers'][0]['label'],"
+            " 'audit_unicode': json.loads(audit)['event'] == 'café 😀',"
+            " 'record_note': records[0]['note'],"
+            " 'revert_ok': ok,"
+            " 'revert_exact': reverted == 'café 😀\\r\\n'.encode(),"
+            " 'transcript_unicode': json.loads(transcript)[0]['content'] == 'café 😀',"
+            " 'temps': temps}))\n")
+        self.assertEqual(out['auth_mode'], 0o600)
+        self.assertTrue(out['verified'])
+        self.assertEqual(out['project'], 'café 😀')
+        self.assertTrue(out['avatar_ok'] and out['avatar_exact'])
+        self.assertEqual(out['store_label'], 'café 😀')
+        self.assertTrue(out['audit_unicode'])
+        self.assertEqual(out['record_note'], 'café 😀')
+        self.assertTrue(out['revert_ok'] and out['revert_exact'])
+        self.assertTrue(out['transcript_unicode'])
+        self.assertEqual(out['temps'], [])
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -2,6 +2,7 @@
 import hashlib,json,os,re,subprocess,sys,time,uuid
 from pathlib import Path
 from runtime_paths import data_root
+from file_io import atomic_write_text
 ROOT=data_root()
 JOBS=ROOT/'training-jobs'
 REMOTE=os.environ.get('OTTO_TRAINING_ROOT','otto-training-staging')
@@ -60,7 +61,7 @@ def start(args):
     if actual!=value['dataset_sha256']:raise ValueError('Prepared dataset changed; prepare a new reviewed job.')
     result=_remote('start',{'job_id':job.name,'examples':rows,'max_steps':value['max_steps']})
     if result.get('ok'):
-        value.update(state='submitted',transfer_started=True);(job/'job.json').write_text(json.dumps(value,indent=2), encoding="utf-8")
+        value.update(state='submitted',transfer_started=True);atomic_write_text(job/'job.json',json.dumps(value,indent=2),mode=0o600)
     return result
 
 def status(args):

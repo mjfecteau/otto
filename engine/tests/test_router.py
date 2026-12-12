@@ -145,7 +145,7 @@ class RouterUnitTests(unittest.TestCase):
         self.assertEqual(name, 'local')
 
     def test_pick_brain_legacy_behaviour_without_class(self):
-        cfg = {'routing': {'terra_light': True, 'default': 'local'}}
+        cfg = {'routing': {'policy': 'legacy', 'terra_light': True, 'default': 'local'}}
         brains = {'frontier': SimpleNamespace(enabled=True),
                   'local': SimpleNamespace(enabled=True)}
         name, why = agent.pick_brain(cfg, brains, 'routine', None)
@@ -175,7 +175,7 @@ class RouterUnitTests(unittest.TestCase):
             with patch.object(router, 'llm_classify',
                               return_value=('live-data', 1.0)):
                 cls, method, _score = router.classify(
-                    'count names in my private records folder', cfg)
+                    'count names in the sealed folder', cfg)
                 self.assertEqual(cls, 'private')
                 self.assertIn('privscreen', method)
 

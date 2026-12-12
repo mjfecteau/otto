@@ -103,6 +103,7 @@ class PickBrainTerraTests(unittest.TestCase):
     def test_terra_light_off_keeps_local_default(self):
         import agent
         cfg = staging_cfg()
+        cfg["routing"]["policy"] = "legacy"
         cfg["routing"]["terra_light"] = False
         name, _why = agent.pick_brain(cfg, self._brains(), "routine", None)
         self.assertEqual(name, "local")
@@ -110,6 +111,7 @@ class PickBrainTerraTests(unittest.TestCase):
     def test_terra_light_on_routes_routine_to_frontier(self):
         import agent
         cfg = staging_cfg()
+        cfg["routing"]["policy"] = "legacy"
         cfg["routing"]["terra_light"] = True
         name, why = agent.pick_brain(cfg, self._brains(), "routine", None)
         self.assertEqual(name, "frontier")
@@ -118,6 +120,7 @@ class PickBrainTerraTests(unittest.TestCase):
     def test_terra_light_never_hijacks_private(self):
         import agent
         cfg = staging_cfg()
+        cfg["routing"]["policy"] = "legacy"
         cfg["routing"]["terra_light"] = True
         name, _why = agent.pick_brain(cfg, self._brains(), "private", None)
         self.assertEqual(name, "local")

@@ -4,10 +4,11 @@
   "auto_local_timeout_s": 45,
   "max_steps": 25,
   "routing": {
-    "_note": "Tags: routine/private -> local. hard -> frontier if enabled, else local with a note. --brain forces a brain.",
+    "_note": "policy sol-default (also the default when policy is absent): nonprivate Auto tasks -> frontier everyday model (GPT-6.2 Sol) when enabled, else local with a note; hard -> frontier hard model (Astra); private (tag, classifier, keyword screen, GUI Private toggle) -> local-only pin, never an API, no escalation. Router on by default; keyword privacy screen runs even if router is off. policy legacy restores previous behaviour exactly (terra_light + default honoured, router off unless enabled). Existing config.json files are not rewritten: absent policy means sol-default, so set policy legacy to opt out.",
+    "policy": "sol-default",
     "default": "local",
-    "terra_light": true,
-    "router": false,
+    "terra_light": false,
+    "router": true,
     "router_method": "hybrid",
     "explicit_first": true
   },

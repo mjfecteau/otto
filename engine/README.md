@@ -6,15 +6,30 @@ irreversible. The core uses Python’s standard library; optional document and b
 
 - **Local brain** — the configured Ollama endpoint and optional fallback. It can be on-device, another computer, or a rented host behind a tunnel. Settings reports the configured location and data boundary; loopback alone does not establish offline or private processing.
 - **Frontier brain** — a rented model behind an OpenAI-compatible API.
-  Sharper, costs money per use. Used for hard tasks, and as the
-  escalation target when the local brain struggles.
+  Sharper, costs money per use. The everyday model (GPT-6.2 Sol) is
+  the default for nonprivate Auto tasks; the hard model (Astra) is
+  used for hard tasks.
 
-A small router picks the brain per run. Two escalation paths: if the
-local brain fails the same step twice, the run climbs to the frontier
-brain; and in Auto mode, if the local brain doesn't answer within
-`auto_local_timeout_s` (default 20 s — a busy GPU can make it crawl),
-the run climbs on its own. Explicit brain choices are always respected:
-force Local and it stays local.
+A small router picks the brain per run (`routing.policy` in
+`config.json`). The default policy, `sol-default` (also used when
+`policy` is absent, so existing profiles upgrade without a config
+edit), sends nonprivate Auto work to Sol when the frontier brain is
+enabled and degrades to local with a log note when it is not; the
+router is on by default, and a deterministic keyword privacy screen
+runs before any frontier routing even if the router is off or
+classification fails. Private work — `--tag private`, a private
+classification, a keyword-screen hit, or the GUI Private toggle — is
+pinned to the local brain with a restricted tool set (no image
+generation, browser, MCP data tools, message sending, or frontier
+RAG sharing) and never escalates to an API on timeout, local error,
+or repeated tool failure. `routing.policy: "legacy"` restores the
+previous behaviour exactly (`terra_light`/`default` honoured, router
+off unless enabled). Two escalation paths remain for nonprivate
+runs: if the local brain fails the same step twice, the run climbs to
+the frontier brain; and in Auto mode, if the local brain doesn't
+answer within `auto_local_timeout_s`, the run climbs on its own.
+Explicit brain choices are respected: force Local and it stays local;
+a private pin beats even an explicit frontier choice.
 
 ## Files
 
@@ -61,8 +76,10 @@ python3 agent.py --brain local "..."     # force a brain
 python3 agent.py --stdin                 # task on stdin (used by Pulse)
 ```
 
-Tags: `routine` and `private` always go local. `hard` goes frontier
-when a key is present, otherwise local with a note in the log.
+Tags: `private` is a local-only pin (never an API). `hard` goes to
+the frontier hard model when a key is present, otherwise local with
+a note in the log. `routine` follows the routing policy above
+(Sol by default).
 
 ## The frontier brain
 

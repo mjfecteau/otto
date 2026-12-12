@@ -25,6 +25,7 @@ from datetime import datetime
 
 from . import fences
 from .registry import ForgeError
+from file_io import atomic_write_text
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GUARD_DIR = os.path.join(HERE, "_sandbox_guard")
@@ -188,5 +189,5 @@ def _write_report(workshop, spec, record):
         lines.append(check["detail"] or "")
         lines.append("```")
         lines.append("")
-    with open(os.path.join(workshop, "VERIFICATION.md"), "w", encoding="utf-8") as f:
-        f.write("\n".join(lines))
+    atomic_write_text(os.path.join(workshop, "VERIFICATION.md"),
+                      "\n".join(lines))

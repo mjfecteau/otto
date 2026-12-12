@@ -4,15 +4,24 @@ Use isolated output paths. Review and test the prepared agent/tools with
 conversation.py, legacy_completion.py, task_recovery.py and file_io.py before installing them.
 Only the exact historical agent revision is supported to preserve other changes.
 """
-import argparse,hashlib
+import argparse,hashlib,os,tempfile
 from pathlib import Path
+
+def _atomic_write_text(path,text):
+    data=text.encode('utf-8')
+    fd,name=tempfile.mkstemp(prefix='.otto-',suffix='.tmp',dir=path.parent)
+    try:
+        with os.fdopen(fd,'wb') as stream:stream.write(data);stream.flush();os.fsync(stream.fileno())
+        os.replace(name,path)
+    finally:
+        if os.path.exists(name):os.unlink(name)
 
 SUPPORTED='6c9abe7ec7ee340d5da0c0557a8ce35fe6935ad57c9340aca8a95d9f5cf64615'
 SUPPORTED_TOOLS='c42e6c643165414b90628c523e83234c0703fd498c4f7f465b6f20a92a1a7841'
 
 def prepare_tools(source):
     if hashlib.sha256(source.encode()).hexdigest()!=SUPPORTED_TOOLS:raise ValueError('Unsupported or modified legacy tools; inspect before backporting')
-    source=source.replace('import changes\n','import changes\nfrom legacy_completion import directory_listing\nfrom task_recovery import edit_file, remember_read\nchanges.FILE_TOOLS = tuple(dict.fromkeys(changes.FILE_TOOLS + ("edit_file",)))\n',1)
+    source=source.replace('import changes\n','import changes\nfrom file_io import atomic_write_text\nfrom legacy_completion import directory_listing\nfrom task_recovery import edit_file, remember_read\nchanges.FILE_TOOLS = tuple(dict.fromkeys(changes.FILE_TOOLS + ("edit_file",)))\n',1)
     source=source.replace('DISPATCH = {\n', 'DISPATCH = {\n    "edit_file": lambda a: edit_file(a["path"], a["old_text"], a["new_text"], a.get("expected_count", 1)),\n',1)
     source=source.replace('TOOL_DEFS = [\n', '''TOOL_DEFS = [
     {"type":"function","function":{"name":"edit_file","description":"Replace exact literal text in an existing UTF-8 file after read_file. Uses atomic writes and verifies saved bytes. Prefer this to shell commands for edits. expected_count defaults to one; ambiguous or stale edits are refused.","parameters":{"type":"object","properties":{"path":{"type":"string"},"old_text":{"type":"string"},"new_text":{"type":"string"},"expected_count":{"type":"integer","default":1}},"required":["path","old_text","new_text"]}}},
@@ -33,6 +42,14 @@ def prepare_tools(source):
     except Exception as e:
         return {"ok":False,"error":str(e)}
 '''+source[b:]
+    legacy_write='''        os.makedirs(os.path.dirname(full), exist_ok=True)
+        with open(full, "w") as f:
+            f.write(content)
+        return {"ok": True, "path": full, "bytes": len(content)}'''
+    if source.count(legacy_write)!=1:raise ValueError('Legacy write_file shape not recognised; inspect before backporting')
+    source=source.replace(legacy_write,'''        os.makedirs(os.path.dirname(full), exist_ok=True)
+        written = atomic_write_text(full, content)
+        return {"ok": True, "path": full, "bytes": written}''',1)
     compile(source,'prepared-tools.py','exec');return source
 
 def prepare(source):
@@ -135,11 +152,13 @@ if __name__=='__main__':
     p.add_argument('--output-tools',type=Path)
     args=p.parse_args()
     if args.output.resolve()==args.legacy_agent.resolve():p.error('Prepare outside the live installation')
-    result=prepare(args.legacy_agent.read_text(encoding='utf-8'))
-    args.output.parent.mkdir(parents=True,exist_ok=True)
-    args.output.write_text(result,encoding='utf-8')
     if bool(args.legacy_tools)!=bool(args.output_tools):p.error('Pass both --legacy-tools and --output-tools')
-    if args.legacy_tools:
-        if args.legacy_tools.resolve()==args.output_tools.resolve():p.error('Prepare outside the live installation')
-        args.output_tools.write_text(prepare_tools(args.legacy_tools.read_text(encoding='utf-8')),encoding='utf-8')
+    if args.legacy_tools and args.legacy_tools.resolve()==args.output_tools.resolve():p.error('Prepare outside the live installation')
+    result=prepare(args.legacy_agent.read_text(encoding='utf-8'))
+    tools_result=prepare_tools(args.legacy_tools.read_text(encoding='utf-8')) if args.legacy_tools else None
+    args.output.parent.mkdir(parents=True,exist_ok=True)
+    _atomic_write_text(args.output,result)
+    if tools_result is not None:
+        args.output_tools.parent.mkdir(parents=True,exist_ok=True)
+        _atomic_write_text(args.output_tools,tools_result)
     print('Prepared legacy conversational routing; live installation unchanged.')
